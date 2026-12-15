@@ -1,0 +1,1064 @@
+/* ======================================================================
+   LyricFlow — Interface mobile, deitado, tela cheia (TV/DeX) e miniatura.
+   Carregado DEPOIS do overlay.css original (preservando animações/edits).
+   ====================================================================== */
+
+/* ================= Fontes empacotadas (offline) ================= */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("fonts/BricolageGrotesque.ttf");
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("fonts/InstrumentSans.ttf");
+  font-weight: 400 700;
+  font-display: swap;
+}
+/* Fontes existentes para as opções de "Fonte da letra" */
+@font-face { font-family: "Impact"; src: url("fonts/Anton-Regular.ttf"); font-display: swap; }
+@font-face { font-family: "Arial Black"; src: url("fonts/ArchivoBlack-Regular.ttf"); font-display: swap; }
+@font-face { font-family: "Nunito"; src: url("fonts/Nunito.ttf"); font-weight: 200 1000; font-display: swap; }
+@font-face { font-family: "Segoe Script"; src: url("fonts/DancingScript.ttf"); font-weight: 400 700; font-display: swap; }
+
+/* ================= Tokens centralizados ================= */
+:root {
+  /* Margens do sistema (px), zoom da UI e opacidade do fundo (Kotlin/boot.js) */
+  --it: 0px;
+  --ir: 0px;
+  --ib: 0px;
+  --il: 0px;
+  --ui: 1;
+  --bgo: 1;
+
+  /* Tipografia */
+  --lf-font-display: "Bricolage Grotesque", system-ui, -apple-system, sans-serif;
+  --lf-font-ui: "Instrument Sans", system-ui, -apple-system, sans-serif;
+
+  /* Cores de superfície e contraste */
+  --lf-fg: #ffffff;
+  --lf-fg-muted: rgba(255, 255, 255, 0.64);
+  --lf-fg-dim: rgba(255, 255, 255, 0.40);
+  --lf-on-light: #17121f;
+  --lf-surface: rgba(255, 255, 255, 0.09);
+  --lf-surface-hover: rgba(255, 255, 255, 0.16);
+  --lf-surface-active: rgba(255, 255, 255, 0.22);
+  --lf-border: rgba(255, 255, 255, 0.16);
+  --lf-border-soft: rgba(255, 255, 255, 0.09);
+  --lf-focus: #ffffff;
+
+  /* Raios */
+  --lf-r-panel: 24px;
+  --lf-r-sheet: 26px;
+  --lf-r-cover: 11px;
+  --lf-r-cover-land: 14px;
+  --lf-r-tab-bar: 14px;
+  --lf-r-tab: 11px;
+  --lf-r-input: 12px;
+  --lf-r-chip: 18px;
+  --lf-r-pill: 999px;
+
+  /* Espaçamentos */
+  --lf-sp-1: 4px;
+  --lf-sp-2: 8px;
+  --lf-sp-3: 12px;
+  --lf-sp-4: 16px;
+  --lf-sp-5: 20px;
+  --lf-sp-6: 24px;
+
+  /* Tamanhos de toque */
+  --lf-btn-size: 42px;
+  --lf-btn-main: 58px;
+  --lf-chip-h: 36px;
+  --lf-swatch-size: 44px;
+
+  /* Durações */
+  --lf-t-fast: 0.16s;
+  --lf-t-mid: 0.3s;
+  --lf-t-slow: 0.45s;
+  --lf-ease-out: cubic-bezier(0.2, 0.85, 0.25, 1);
+  --lf-ease-track: cubic-bezier(0.22, 0.9, 0.25, 1);
+}
+
+/* ================= Temas extras ================= */
+.lsyt-panel[data-theme="lavanda"], .lsyt-swatch[data-theme="lavanda"] {
+  --base: #161024;
+  --c1: #a78bfa;
+  --c2: #f472b6;
+  --c3: #60a5fa;
+  --fill: #f8f5ff;
+  --glow: rgba(167, 139, 250, 0.55);
+}
+.lsyt-panel[data-theme="carmesim"], .lsyt-swatch[data-theme="carmesim"] {
+  --base: #1b0a10;
+  --c1: #ef4444;
+  --c2: #f97316;
+  --c3: #be123c;
+  --fill: #fff1f2;
+  --glow: rgba(244, 63, 94, 0.55);
+}
+.lsyt-panel[data-theme="dourado"], .lsyt-swatch[data-theme="dourado"] {
+  --base: #171208;
+  --c1: #f59e0b;
+  --c2: #fbbf24;
+  --c3: #d97706;
+  --fill: #fffbeb;
+  --glow: rgba(251, 191, 36, 0.55);
+}
+
+/* ================= Reset base ================= */
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: transparent !important;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  font-family: var(--lf-font-ui);
+}
+input { -webkit-user-select: text; user-select: text; }
+
+/* ================= Painel principal (Em pé por padrão) ================= */
+.lsyt-panel {
+  position: fixed !important;
+  inset: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  max-width: none !important;
+  max-height: none !important;
+  box-sizing: border-box;
+  zoom: var(--ui);
+  padding: calc(var(--it) / var(--ui)) calc(var(--ir) / var(--ui)) calc(var(--ib) / var(--ui)) calc(var(--il) / var(--ui));
+  background: color-mix(in srgb, var(--base) calc(var(--bgo) * 100%), transparent) !important;
+  border-radius: var(--lf-r-panel) !important;
+  box-shadow: none !important;
+  animation: none !important;
+  transition: background-color 0.8s !important;
+  contain: layout paint;
+  font-family: var(--lf-font-ui) !important;
+  color: var(--lf-fg);
+  isolation: isolate;
+
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "hd"
+    "sr"
+    "st"
+    "lyr"
+    "ctl";
+}
+.lsyt-panel.is-big { border-radius: 0 !important; }
+.lsyt-panel[hidden] { display: none !important; }
+
+/* ================= Fundo e manchas ================= */
+.lsyt-blobs, .lsyt-shade { opacity: var(--bgo); }
+.lsyt-panel[data-theme="capa"] .lsyt-bg.is-on { opacity: calc(0.45 * var(--bgo)) !important; }
+.lsyt-panel[data-bg-motion="off"] .lsyt-blob,
+.lsyt-panel[data-bg-motion="off"] .lsyt-bg,
+.lsyt-panel[data-bg-motion="off"] .lsyt-blobs {
+  animation-play-state: paused !important;
+}
+.lsyt-shade {
+  background: linear-gradient(180deg, rgba(10, 8, 18, 0.18), color-mix(in srgb, var(--base) 86%, #000) 94%) !important;
+}
+
+/* ================= Foco acessível (teclado / DeX) ================= */
+.lsyt-panel :is(button, input, select):focus-visible {
+  outline: 2px solid var(--lf-focus) !important;
+  outline-offset: 2px !important;
+}
+
+/* ================= Cabeçalho compacto ================= */
+.lsyt-head {
+  grid-area: hd;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: var(--lf-sp-3);
+  padding: var(--lf-sp-4) var(--lf-sp-4) var(--lf-sp-2);
+  touch-action: auto;
+  cursor: default;
+  flex-wrap: nowrap;
+}
+
+.lsyt-cover-slot {
+  position: relative;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: var(--lf-r-cover);
+  overflow: hidden;
+  background: conic-gradient(from 210deg, var(--c1), var(--c2), var(--c3), var(--c1));
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.42);
+}
+.lsyt-cover-slot::after {
+  content: "";
+  position: absolute;
+  inset: 36%;
+  border-radius: 50%;
+  background: var(--base);
+  opacity: 0.9;
+}
+.lsyt-cover-slot.has-art::after { display: none; }
+.lsyt-cover {
+  position: relative;
+  z-index: 1;
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: inherit !important;
+  object-fit: cover;
+  box-shadow: none !important;
+  display: block;
+}
+.lsyt-cover[hidden] { display: none !important; }
+
+.lsyt-meta {
+  min-width: 0;
+  flex: 1 1 80px;
+}
+.lsyt-title {
+  font-family: var(--lf-font-display) !important;
+  font-weight: 700 !important;
+  font-size: 15.5px !important;
+  line-height: 1.2 !important;
+  letter-spacing: -0.01em;
+}
+.lsyt-artist {
+  font-size: 12.5px !important;
+  color: var(--lf-fg-muted);
+  opacity: 1 !important;
+  margin-top: 2px;
+}
+
+.lsyt-head .lsyt-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  flex: none;
+}
+
+.lsyt-btn {
+  all: unset;
+  box-sizing: border-box;
+  width: var(--lf-btn-size) !important;
+  min-width: var(--lf-btn-size) !important;
+  height: var(--lf-btn-size) !important;
+  display: inline-grid !important;
+  place-items: center;
+  border-radius: 50% !important;
+  background: var(--lf-surface);
+  color: var(--lf-fg);
+  cursor: pointer;
+  transition: transform var(--lf-t-fast), background var(--lf-t-fast), color var(--lf-t-fast);
+}
+.lsyt-btn svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lsyt-btn svg.is-fill { fill: currentColor; stroke: none; }
+.lsyt-btn:hover { background: var(--lf-surface-hover); }
+.lsyt-btn:active { transform: scale(0.92); background: var(--lf-surface-active); }
+.lsyt-btn[aria-pressed="true"],
+.lsyt-btn[aria-expanded="true"] {
+  background: var(--lf-fg) !important;
+  color: var(--lf-on-light) !important;
+}
+.lsyt-pip-btn { display: inline-grid !important; place-items: center; }
+
+/* ================= Busca e Status ================= */
+.lsyt-search {
+  grid-area: sr;
+  z-index: 3;
+  padding: 0 var(--lf-sp-4) var(--lf-sp-2);
+  max-height: 44vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.lsyt-status {
+  grid-area: st;
+  z-index: 3;
+  padding: 0 var(--lf-sp-4) var(--lf-sp-1);
+  font-size: 12px;
+  color: var(--lf-fg-muted);
+  opacity: 1 !important;
+}
+
+/* ================= Área da letra (Protagonista) ================= */
+.lsyt-viewport {
+  grid-area: lyr;
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  cursor: pointer;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 14%, #000 84%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 14%, #000 84%, transparent 100%);
+}
+.lsyt-track {
+  padding: 0 var(--lf-sp-6) !important;
+  transition: transform 0.7s var(--lf-ease-track), opacity 0.5s ease;
+}
+.lsyt-line {
+  font-size: calc(27px * var(--ls));
+  line-height: 1.14;
+  letter-spacing: -0.015em;
+  padding: 0.28em 0;
+  opacity: 0.24;
+  transform-origin: 0 50%;
+}
+.lsyt-line[data-d="1"] { opacity: 0.44; filter: blur(calc(var(--bl) * 0.7px)); }
+.lsyt-line[data-d="2"] { opacity: 0.32; filter: blur(calc(var(--bl) * 1.4px)); }
+.lsyt-line[data-d="3"] { opacity: 0.24; filter: blur(calc(var(--bl) * 2.1px)); }
+.lsyt-line.is-active { opacity: 1; }
+
+.lsyt-tr {
+  font-family: var(--lf-font-ui) !important;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.lsyt-rm {
+  font-family: var(--lf-font-ui) !important;
+  letter-spacing: 0.01em;
+}
+
+/* ================= Controles inferiores (Chips + Scrub + Dock) ================= */
+.lsyt-ctl {
+  grid-area: ctl;
+  align-self: end;
+  z-index: 3;
+  padding: var(--lf-sp-2) 0 var(--lf-sp-4);
+  transition: opacity var(--lf-t-mid) ease;
+}
+
+.lsyt-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 0 var(--lf-sp-4) !important;
+}
+.lsyt-toolbar .lsyt-spacer { display: none; }
+
+.lsyt-pill {
+  all: unset;
+  box-sizing: border-box;
+  min-height: var(--lf-chip-h);
+  padding: 0 14px !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: var(--lf-r-chip);
+  border: 1px solid var(--lf-border);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--lf-fg);
+  font-family: var(--lf-font-ui);
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  transition: background var(--lf-t-fast), border-color var(--lf-t-fast), color var(--lf-t-fast), transform var(--lf-t-fast), opacity var(--lf-t-fast);
+}
+.lsyt-pill:hover { background: var(--lf-surface-hover); }
+.lsyt-pill:active { transform: scale(0.95); }
+.lsyt-pill[aria-pressed="true"] {
+  background: var(--lf-fg) !important;
+  border-color: var(--lf-fg) !important;
+  color: var(--lf-on-light) !important;
+}
+.lsyt-pill.is-na { opacity: 0.45; }
+
+/* Barra de progresso com tempos */
+.lsyt-scrub {
+  margin: var(--lf-sp-3) var(--lf-sp-4) 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11.5px;
+  color: var(--lf-fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+.lsyt-scrub .lsyt-bar {
+  flex: 1;
+  height: 4px !important;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.2) !important;
+  overflow: hidden;
+}
+.lsyt-scrub .lsyt-bar-fill {
+  height: 100%;
+  background: var(--fill, #fff) !important;
+}
+
+/* Dock de mídia: único destaque branco forte é o botão Play/Pause */
+.lsyt-dock {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--lf-sp-4);
+  padding: var(--lf-sp-3) var(--lf-sp-4) 0;
+}
+.lsyt-dock-btn {
+  all: unset;
+  box-sizing: border-box;
+  width: var(--lf-btn-size);
+  height: var(--lf-btn-size);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--lf-surface);
+  color: var(--lf-fg);
+  cursor: pointer;
+  transition: transform var(--lf-t-fast), background var(--lf-t-fast);
+}
+.lsyt-dock-btn svg { width: 22px; height: 22px; fill: currentColor; }
+.lsyt-dock-btn:hover { background: var(--lf-surface-hover); }
+.lsyt-dock-btn:active { transform: scale(0.92); background: var(--lf-surface-active); }
+.lsyt-dock-btn.main {
+  width: var(--lf-btn-main);
+  height: var(--lf-btn-main);
+  background: var(--lf-fg);
+  color: var(--lf-on-light);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.lsyt-dock-btn.main svg { width: 28px; height: 28px; }
+.lsyt-dock-btn.main:hover { background: #f2f2f6; }
+.lsyt-dock-btn.main:active { transform: scale(0.93); background: rgba(255, 255, 255, 0.85); }
+
+/* ================= Gaveta de ajustes (.lsyt-pop) ================= */
+.lsyt-sync-pop { display: none !important; } /* migrado para a aba Tempo */
+
+.lsyt-pop {
+  position: absolute !important;
+  z-index: 12 !important;
+  top: auto !important;
+  left: calc(var(--il) / var(--ui)) !important;
+  right: calc(var(--ir) / var(--ui)) !important;
+  bottom: 0 !important;
+  width: auto !important;
+  height: min(64%, calc(100% - 56px - var(--it) / var(--ui))) !important;
+  max-height: none !important;
+  padding: 0 0 calc(var(--ib) / var(--ui)) 0 !important;
+  border-radius: var(--lf-r-sheet) var(--lf-r-sheet) 0 0 !important;
+  background: color-mix(in srgb, var(--base) 84%, #000) !important;
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+  box-shadow: 0 0 0 1px var(--lf-border-soft), 0 -20px 50px rgba(0, 0, 0, 0.55) !important;
+  display: flex !important;
+  flex-direction: column;
+  overflow: hidden !important;
+  overscroll-behavior: contain;
+  animation: none !important;
+  transform: translateY(104%);
+  transition: transform var(--lf-t-slow) var(--lf-ease-out), visibility var(--lf-t-slow);
+  visibility: hidden;
+  pointer-events: none;
+}
+.lsyt-panel[data-menu="open"] .lsyt-pop {
+  transform: none;
+  visibility: visible;
+  pointer-events: auto;
+}
+.lsyt-pop[hidden] {
+  display: flex !important;
+  transform: translateY(104%);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.lsyt-grab {
+  width: 40px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.3);
+  margin: 10px auto 0;
+  flex: none;
+}
+
+/* Segmented control das 5 abas */
+.lsyt-tabs {
+  display: flex;
+  gap: 2px;
+  margin: var(--lf-sp-3) var(--lf-sp-3) 0;
+  padding: 3px;
+  border-radius: var(--lf-r-tab-bar);
+  background: rgba(255, 255, 255, 0.08);
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex: none;
+}
+.lsyt-tabs::-webkit-scrollbar { display: none; }
+.lsyt-tab {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  flex: 1 0 auto;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: var(--lf-r-tab);
+  text-align: center;
+  font-family: var(--lf-font-ui);
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--lf-fg);
+  opacity: 0.65;
+  white-space: nowrap;
+  transition: background var(--lf-t-fast), opacity var(--lf-t-fast);
+}
+.lsyt-tab[aria-selected="true"] {
+  background: rgba(255, 255, 255, 0.18);
+  opacity: 1;
+}
+
+/* Conteúdo das abas */
+.lsyt-tab-panel {
+  display: none;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--lf-sp-4) var(--lf-sp-4) var(--lf-sp-6);
+  scrollbar-width: thin;
+}
+.lsyt-tab-panel.is-on { display: block; }
+
+.lsyt-sec-title {
+  margin: 0 0 10px;
+  font-family: var(--lf-font-display);
+  font-weight: 700;
+  font-size: 14.5px;
+  color: var(--lf-fg);
+  opacity: 0.96;
+}
+.lsyt-sec-title:not(:first-child) { margin-top: 18px; }
+
+/* Bolinhas de tema com nome */
+.lsyt-swatches {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)) !important;
+  gap: 12px 8px !important;
+}
+.lsyt-swatch {
+  all: unset !important;
+  box-sizing: border-box !important;
+  cursor: pointer;
+  display: grid !important;
+  gap: 6px;
+  justify-items: center;
+  text-align: center;
+  font-size: 11.5px !important;
+  font-weight: 500;
+  color: var(--lf-fg);
+  opacity: 0.78;
+  background: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  aspect-ratio: auto !important;
+  transition: opacity var(--lf-t-fast), transform var(--lf-t-fast);
+}
+.lsyt-swatch:hover { opacity: 1; transform: none !important; }
+.lsyt-swatch[aria-pressed="true"] { opacity: 1; box-shadow: none !important; }
+.lsyt-swatch-dot {
+  width: var(--lf-swatch-size);
+  height: var(--lf-swatch-size);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  background: linear-gradient(135deg, var(--c1), var(--c2) 55%, var(--c3));
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.14);
+  transition: transform var(--lf-t-fast), box-shadow var(--lf-t-fast);
+}
+.lsyt-swatch[data-theme="capa"] .lsyt-swatch-dot {
+  background: linear-gradient(135deg, #ff4f8b, #7c5cff 55%, #4fd2ff);
+}
+.lsyt-swatch[data-theme="random"] .lsyt-swatch-dot {
+  background: conic-gradient(#ff5c5c, #ffd24a, #4be38a, #4fb4ff, #b06bff, #ff5c5c);
+  color: var(--lf-on-light);
+}
+.lsyt-swatch[aria-pressed="true"] .lsyt-swatch-dot {
+  box-shadow: 0 0 0 3px var(--base), 0 0 0 5px var(--lf-fg);
+  transform: scale(1.04);
+}
+.lsyt-swatch-name {
+  line-height: 1.15;
+  max-width: 72px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Linhas com switch (.lsyt-row + .lsyt-tg) */
+.lsyt-row {
+  display: flex;
+  align-items: center;
+  gap: var(--lf-sp-3);
+  padding: 11px 0;
+  border-bottom: 1px solid var(--lf-border-soft);
+}
+.lsyt-row:last-child { border-bottom: 0; }
+.lsyt-row > div { flex: 1; min-width: 0; }
+.lsyt-row b {
+  display: block;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--lf-fg);
+}
+.lsyt-row small {
+  display: block;
+  font-size: 12px;
+  color: var(--lf-fg-muted);
+  margin-top: 2px;
+}
+
+.lsyt-tg {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  flex: none;
+  width: 48px;
+  height: 28px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.22);
+  position: relative;
+  transition: background var(--lf-t-fast);
+}
+.lsyt-tg::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  transition: transform var(--lf-t-fast);
+}
+.lsyt-tg[aria-checked="true"] { background: var(--c1); }
+.lsyt-tg[aria-checked="true"]::after { transform: translateX(20px); }
+
+/* Chips internos da gaveta */
+.lsyt-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.lsyt-chip {
+  min-height: var(--lf-chip-h);
+  padding: 0 13px !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--lf-r-chip) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.08) !important;
+  font-family: var(--lf-font-ui);
+  font-size: 13px !important;
+  font-weight: 600;
+  color: var(--lf-fg);
+}
+.lsyt-chip:hover { background: var(--lf-surface-hover) !important; }
+.lsyt-chip[aria-pressed="true"] {
+  background: var(--lf-fg) !important;
+  border-color: var(--lf-fg) !important;
+  color: var(--lf-on-light) !important;
+}
+
+/* Sub-abas separadas dentro da aba Letra (Animações / Estilos de edit) */
+.lsyt-subtabs {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.07);
+  margin: 12px 0 10px;
+}
+.lsyt-subtab {
+  all: unset;
+  box-sizing: border-box;
+  flex: 1;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--lf-fg);
+  opacity: 0.68;
+  cursor: pointer;
+  transition: background var(--lf-t-fast), opacity var(--lf-t-fast);
+}
+.lsyt-subtab[aria-selected="true"] {
+  background: rgba(255, 255, 255, 0.18);
+  opacity: 1;
+}
+.lsyt-style-search {
+  width: 100%;
+  margin-top: 10px;
+  min-height: 38px;
+  border-radius: var(--lf-r-input) !important;
+}
+.lsyt-style-group[hidden] { display: none !important; }
+
+/* Sliders */
+.lsyt-size-row {
+  grid-template-columns: 76px 1fr 44px !important;
+  gap: 10px !important;
+  margin-bottom: 10px !important;
+  font-size: 13px !important;
+}
+.lsyt-range { min-height: 30px; }
+
+/* Aba Tempo */
+.lsyt-sync-big {
+  font-family: var(--lf-font-display);
+  font-weight: 700;
+  font-size: 38px;
+  line-height: 1.05;
+  text-align: center;
+  margin: 4px 0 12px;
+  font-variant-numeric: tabular-nums;
+}
+.lsyt-sync-steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 10px 0;
+}
+.lsyt-sync-step {
+  min-height: 38px;
+  padding: 0 4px !important;
+  font-size: 12.5px !important;
+}
+.lsyt-sync-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.lsyt-sync-actions .lsyt-chip { flex: 1; }
+
+/* Seções injetadas pelo boot.js (Tela e janela / Desempenho) */
+.lsyt-boot-slot { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--lf-border-soft); }
+.lsyt-boot-slot:empty { display: none; }
+.lsyt-screen-sec .lsyt-pop-label {
+  font-family: var(--lf-font-display);
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--lf-fg);
+  opacity: 0.95;
+  margin-bottom: 8px;
+}
+.lsyt-screen-sec .lsyt-chips + .lsyt-chips { margin-top: 6px; }
+.lsyt-screen-sec .lsyt-size-name { white-space: nowrap; }
+.lsyt-screen-sec .lsyt-pop-gap { margin-top: 14px; }
+.lsyt-pop-hint { color: var(--lf-fg-muted); opacity: 1 !important; line-height: 1.35; }
+
+/* ================= DEITADO (largura ≥ 1,4 × altura) ================= */
+@media (min-aspect-ratio: 7/5) {
+  .lsyt-panel:not(.is-mini) {
+    grid-template-columns: minmax(240px, 33%) minmax(0, 1fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    grid-template-areas:
+      "hd  lyr"
+      "sr  lyr"
+      "st  lyr"
+      "ctl lyr";
+  }
+  .lsyt-panel:not(.is-mini) .lsyt-head {
+    flex-wrap: wrap;
+    align-content: start;
+    padding: var(--lf-sp-4) var(--lf-sp-3) var(--lf-sp-1) var(--lf-sp-4);
+  }
+  .lsyt-panel:not(.is-mini) .lsyt-cover-slot {
+    width: 62px;
+    height: 62px;
+    border-radius: var(--lf-r-cover-land);
+  }
+  .lsyt-panel:not(.is-mini) .lsyt-meta { flex-basis: 100px; }
+  .lsyt-panel:not(.is-mini) .lsyt-head .lsyt-controls {
+    width: 100%;
+    margin-left: 0;
+    margin-top: 4px;
+    justify-content: flex-start;
+  }
+  .lsyt-panel:not(.is-mini) .lsyt-ctl {
+    padding-bottom: var(--lf-sp-3);
+  }
+  .lsyt-panel:not(.is-mini) .lsyt-dock {
+    gap: 10px;
+    justify-content: flex-start;
+  }
+  .lsyt-panel:not(.is-mini) .lsyt-track {
+    padding: 0 var(--lf-sp-6) 0 var(--lf-sp-4) !important;
+  }
+
+  /* Gaveta vira drawer lateral direito */
+  .lsyt-panel:not(.is-mini) .lsyt-pop {
+    top: calc(var(--it) / var(--ui)) !important;
+    bottom: calc(var(--ib) / var(--ui)) !important;
+    left: auto !important;
+    right: calc(var(--ir) / var(--ui)) !important;
+    width: min(336px, 86%) !important;
+    height: auto !important;
+    padding-bottom: 0 !important;
+    border-radius: var(--lf-r-sheet) 0 0 var(--lf-r-sheet) !important;
+    transform: translateX(104%);
+  }
+  .lsyt-panel:not(.is-mini)[data-menu="open"] .lsyt-pop {
+    transform: none;
+  }
+  .lsyt-panel:not(.is-mini) .lsyt-pop[hidden] {
+    transform: translateX(104%);
+  }
+  .lsyt-panel:not(.is-mini) .lsyt-grab { display: none; }
+}
+
+/* ================= MODO TELA CHEIA (TV / Samsung DeX) ================= */
+html.is-tv .lsyt-panel:not(.is-mini) {
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-rows: minmax(0, 1fr) !important;
+  grid-template-areas: "lyr" !important;
+}
+html.is-tv .lsyt-panel:not(.is-mini) .lsyt-viewport {
+  grid-area: lyr !important;
+}
+html.is-tv .lsyt-panel:not(.is-mini) .lsyt-track {
+  padding: 0 clamp(28px, 7vw, 96px) !important;
+  text-align: center;
+}
+html.is-tv .lsyt-panel:not(.is-mini) .lsyt-line {
+  font-size: calc(clamp(30px, 3.9vw, 56px) * var(--ls));
+  line-height: 1.2;
+  margin: 14px 0;
+  text-align: center;
+  transform-origin: center center;
+}
+html.is-tv .lsyt-panel:not(.is-mini) .lsyt-tr {
+  font-size: calc(clamp(16px, 1.9vw, 28px) * var(--ts));
+  margin-top: 6px;
+}
+html.is-tv .lsyt-panel:not(.is-mini) .lsyt-rm {
+  font-size: calc(clamp(14px, 1.6vw, 24px) * var(--rs));
+  margin-top: 4px;
+}
+
+/* Cabeçalho e controles flutuam sobre a letra com gradiente */
+html.is-tv .lsyt-panel:not(.is-mini) .lsyt-head {
+  grid-area: lyr !important;
+  align-self: start;
+  flex-wrap: nowrap;
+  padding: 20px 32px 26px !important;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.72), transparent);
+  transition: opacity var(--lf-t-slow) ease;
+}
+html.is-tv .lsyt-panel:not(.is-mini) .lsyt-cover-slot {
+  width: 52px;
+  height: 52px;
+}
+html.is-tv .lsyt-panel:not(.is-mini) .lsyt-head .lsyt-controls {
+  width: auto;
+  margin-top: 0;
+  margin-left: auto;
+}
+html.is-tv .lsyt-panel:not(.is-mini) .lsyt-search {
+  grid-area: lyr !important;
+  align-self: start;
+  margin-top: 84px;
+  max-width: 520px;
+}
+html.is-tv .lsyt-panel:not(.is-mini) .lsyt-status {
+  grid-area: lyr !important;
+  align-self: start;
+  margin-top: 78px;
+  padding-left: 32px;
+}
+html.is-tv .lsyt-panel:not(.is-mini) .lsyt-ctl {
+  grid-area: lyr !important;
+  align-self: end;
+  padding: 40px 32px 22px !important;
+  background: linear-gradient(0deg, rgba(0, 0, 0, 0.76), transparent);
+  transition: opacity var(--lf-t-slow) ease;
+}
+html.is-tv .lsyt-panel:not(.is-mini) .lsyt-toolbar,
+html.is-tv .lsyt-panel:not(.is-mini) .lsyt-scrub {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+html.is-tv .lsyt-panel:not(.is-mini) .lsyt-dock {
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* Auto-hide em tela cheia (nunca esconde se gaveta aberta) */
+html.is-tv .lsyt-panel.is-cinema:not(.is-mini):not([data-menu="open"]) .lsyt-head,
+html.is-tv .lsyt-panel.is-cinema:not(.is-mini):not([data-menu="open"]) .lsyt-ctl,
+html.is-tv .lsyt-panel.is-cinema:not(.is-mini):not([data-menu="open"]) .lsyt-status {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Gaveta em tela cheia entra pela direita */
+html.is-tv .lsyt-panel:not(.is-mini) .lsyt-pop {
+  top: calc(var(--it) / var(--ui)) !important;
+  bottom: calc(var(--ib) / var(--ui)) !important;
+  left: auto !important;
+  right: calc(var(--ir) / var(--ui)) !important;
+  width: min(350px, 86%) !important;
+  height: auto !important;
+  border-radius: var(--lf-r-sheet) 0 0 var(--lf-r-sheet) !important;
+  transform: translateX(104%);
+}
+html.is-tv .lsyt-panel:not(.is-mini)[data-menu="open"] .lsyt-pop { transform: none; }
+html.is-tv .lsyt-panel:not(.is-mini) .lsyt-pop[hidden] { transform: translateX(104%); }
+html.is-tv .lsyt-panel:not(.is-mini) .lsyt-grab { display: none; }
+
+/* ================= DESEMPENHO (html[data-perf]) ================= */
+html[data-perf="balanced"] .lsyt-line,
+html[data-perf="light"] .lsyt-line {
+  filter: none !important;
+  transition: transform 0.55s var(--lf-ease-track), opacity 0.45s ease !important;
+}
+html[data-perf="balanced"] .lsyt-bg,
+html[data-perf="light"] .lsyt-bg { display: none !important; }
+html[data-perf="balanced"] .lsyt-blob,
+html[data-perf="light"] .lsyt-blob {
+  filter: none !important;
+  mix-blend-mode: normal !important;
+  width: 420px;
+  height: 420px;
+  opacity: 0.55;
+  will-change: transform;
+}
+html[data-perf="balanced"] .lsyt-blob:nth-child(1),
+html[data-perf="light"] .lsyt-blob:nth-child(1) {
+  background: radial-gradient(circle closest-side, var(--c1), transparent) !important;
+}
+html[data-perf="balanced"] .lsyt-blob:nth-child(2),
+html[data-perf="light"] .lsyt-blob:nth-child(2) {
+  background: radial-gradient(circle closest-side, var(--c2), transparent) !important;
+}
+html[data-perf="balanced"] .lsyt-blob:nth-child(3),
+html[data-perf="light"] .lsyt-blob:nth-child(3) {
+  background: radial-gradient(circle closest-side, var(--c3), transparent) !important;
+}
+html[data-perf="balanced"] .lsyt-viewport,
+html[data-perf="light"] .lsyt-viewport { contain: layout paint; }
+
+html[data-perf="light"] .lsyt-blob,
+html[data-perf="light"] .lsyt-bg,
+html[data-perf="light"] .lsyt-blobs { animation: none !important; }
+html[data-perf="light"] .lsyt-fx { display: none !important; }
+html[data-perf="light"] .lsyt-word,
+html[data-perf="light"] .lsyt-orig {
+  text-shadow: none !important;
+  filter: none !important;
+  -webkit-filter: none !important;
+}
+html[data-perf="light"] .lsyt-panel .lsyt-line.is-active { animation: none !important; }
+html[data-perf="light"] .lsyt-track { transition: transform 0.45s ease-out, opacity 0.3s ease !important; }
+html[data-perf="light"] .lsyt-pop { -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--base) 96%, #000) !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lsyt-blob, .lsyt-bg, .lsyt-blobs { animation: none !important; }
+  .lsyt-pop, .lsyt-ctl, .lsyt-head { transition-duration: 0.01s !important; }
+}
+
+/* ================= MODO MINIATURA (PiP flutuante 16:9) ================= */
+.lsyt-mini-hud { display: none; }
+
+.lsyt-panel.is-mini {
+  display: flex !important;
+  flex-direction: column !important;
+  padding: 0 !important;
+  zoom: 1 !important;
+  border-radius: 18px !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16) !important;
+}
+.lsyt-panel.is-mini .lsyt-head,
+.lsyt-panel.is-mini .lsyt-toolbar,
+.lsyt-panel.is-mini .lsyt-search,
+.lsyt-panel.is-mini .lsyt-status,
+.lsyt-panel.is-mini .lsyt-dock,
+.lsyt-panel.is-mini .lsyt-pop,
+.lsyt-panel.is-mini .lsyt-sync-pop,
+.lsyt-panel.is-mini .lsyt-t-cur,
+.lsyt-panel.is-mini .lsyt-t-dur {
+  display: none !important;
+}
+.lsyt-panel.is-mini .lsyt-ctl {
+  padding: 0 !important;
+  background: none !important;
+  align-self: stretch;
+}
+.lsyt-panel.is-mini .lsyt-scrub {
+  margin: 0 !important;
+  gap: 0 !important;
+}
+.lsyt-panel.is-mini .lsyt-bar {
+  height: 2px !important;
+  border-radius: 0 !important;
+  opacity: 0.75;
+}
+.lsyt-panel.is-mini .lsyt-viewport {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
+}
+.lsyt-panel.is-mini .lsyt-track { padding: 0 12px !important; }
+.lsyt-panel.is-mini .lsyt-line {
+  font-size: clamp(13px, 6.4vw, 21px) !important;
+  line-height: 1.24 !important;
+  margin: 6px 0 !important;
+  text-align: center !important;
+  transform-origin: center center !important;
+}
+.lsyt-panel.is-mini .lsyt-tr { font-size: clamp(10px, 4.4vw, 13.5px) !important; }
+.lsyt-panel.is-mini .lsyt-rm { font-size: clamp(9.5px, 4vw, 12px) !important; }
+
+/* HUD flutuante ao tocar na miniatura */
+.lsyt-panel.is-mini .lsyt-mini-hud {
+  display: flex;
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: rgba(10, 8, 18, 0.56);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+.lsyt-panel.is-mini.is-mini-hud .lsyt-mini-hud {
+  opacity: 1;
+  pointer-events: auto;
+}
+.lsyt-mini-btn {
+  all: unset;
+  box-sizing: border-box;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  cursor: pointer;
+  transition: transform 0.12s, background 0.15s;
+}
+.lsyt-mini-btn svg { width: 20px; height: 20px; fill: currentColor; }
+.lsyt-mini-btn:active { transform: scale(0.9); background: rgba(255, 255, 255, 0.28); }
+.lsyt-mini-btn.main { width: 46px; height: 46px; background: #fff; color: var(--lf-on-light); }
+.lsyt-mini-btn.main svg { width: 24px; height: 24px; }
+.lsyt-mini-btn.main:active { background: rgba(255, 255, 255, 0.82); }
