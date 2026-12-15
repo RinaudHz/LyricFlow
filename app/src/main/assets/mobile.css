@@ -218,26 +218,29 @@ input { -webkit-user-select: text; user-select: text; }
 
 .lsyt-meta {
   min-width: 0;
-  flex: 1 1 80px;
+  flex: 1 1 110px;
 }
 .lsyt-title {
   font-family: var(--lf-font-display) !important;
   font-weight: 700 !important;
   font-size: 15.5px !important;
-  line-height: 1.2 !important;
+  line-height: 1.18 !important;
   letter-spacing: -0.01em;
+  white-space: normal !important;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  word-break: break-word;
 }
 .lsyt-artist {
-  font-size: 12.5px !important;
-  color: var(--lf-fg-muted);
-  opacity: 1 !important;
-  margin-top: 2px;
+  display: none !important;
 }
 
 .lsyt-head .lsyt-controls {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   margin-left: auto;
   flex: none;
 }
@@ -245,9 +248,9 @@ input { -webkit-user-select: text; user-select: text; }
 .lsyt-btn {
   all: unset;
   box-sizing: border-box;
-  width: var(--lf-btn-size) !important;
-  min-width: var(--lf-btn-size) !important;
-  height: var(--lf-btn-size) !important;
+  width: 38px !important;
+  min-width: 38px !important;
+  height: 38px !important;
   display: inline-grid !important;
   place-items: center;
   border-radius: 50% !important;
@@ -542,24 +545,31 @@ input { -webkit-user-select: text; user-select: text; }
 }
 .lsyt-sec-title:not(:first-child) { margin-top: 18px; }
 
-/* Bolinhas de tema com nome */
+/* Bolinhas de tema com nome — perfeitamente centralizadas em 4 colunas */
 .lsyt-swatches {
   display: grid !important;
-  grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)) !important;
-  gap: 12px 8px !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 14px 8px !important;
+  padding: 6px 2px 4px !important;
+  justify-items: center !important;
+  align-items: start !important;
 }
 .lsyt-swatch {
   all: unset !important;
   box-sizing: border-box !important;
   cursor: pointer;
-  display: grid !important;
-  gap: 6px;
-  justify-items: center;
-  text-align: center;
+  width: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 9px !important;
+  padding: 2px 0 !important;
+  text-align: center !important;
   font-size: 11.5px !important;
   font-weight: 500;
   color: var(--lf-fg);
-  opacity: 0.78;
+  opacity: 0.8;
   background: none !important;
   box-shadow: none !important;
   border-radius: 0 !important;
@@ -569,12 +579,15 @@ input { -webkit-user-select: text; user-select: text; }
 .lsyt-swatch:hover { opacity: 1; transform: none !important; }
 .lsyt-swatch[aria-pressed="true"] { opacity: 1; box-shadow: none !important; }
 .lsyt-swatch-dot {
+  flex: none;
   width: var(--lf-swatch-size);
   height: var(--lf-swatch-size);
   border-radius: 50%;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   font-size: 15px;
+  line-height: 1;
   background: linear-gradient(135deg, var(--c1), var(--c2) 55%, var(--c3));
   box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.14);
   transition: transform var(--lf-t-fast), box-shadow var(--lf-t-fast);
@@ -587,12 +600,15 @@ input { -webkit-user-select: text; user-select: text; }
   color: var(--lf-on-light);
 }
 .lsyt-swatch[aria-pressed="true"] .lsyt-swatch-dot {
-  box-shadow: 0 0 0 3px var(--base), 0 0 0 5px var(--lf-fg);
-  transform: scale(1.04);
+  box-shadow: 0 0 0 2.5px var(--base), 0 0 0 4.5px var(--lf-fg);
+  transform: scale(1.03);
 }
 .lsyt-swatch-name {
-  line-height: 1.15;
-  max-width: 72px;
+  display: block;
+  width: 100%;
+  text-align: center;
+  line-height: 1.2;
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }

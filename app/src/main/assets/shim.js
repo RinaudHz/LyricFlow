@@ -171,6 +171,9 @@
     if (!art || art.key !== track.artKey) return;
     meta.artwork = [{ src: art.data }];
     track.artReady = true;
+    if (window.__lsyt && typeof window.__lsyt.onArtUpdate === 'function') {
+      try { window.__lsyt.onArtUpdate(art.data); } catch (e) { /* ok */ }
+    }
   }
 
   // ---------- API chamada pelo Kotlin ----------

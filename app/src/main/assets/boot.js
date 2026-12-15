@@ -147,7 +147,7 @@
     close: '<svg viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>'
   };
 
-  // botão de Miniatura (PiP) no cabeçalho do painel, ao lado do ⤢
+  // botão de Miniatura (PiP) no cabeçalho do painel, antes do Fechar
   const headControls = panel.querySelector('.lsyt-head .lsyt-controls');
   if (headControls) {
     const pipBtn = h('button', 'lsyt-btn lsyt-pip-btn');
@@ -157,7 +157,7 @@
     pipBtn.innerHTML = ICON.pip;
     pipBtn.addEventListener('click', () => toggleMini(true));
     const closeBtn = headControls.querySelector('[aria-label^="Fechar"]');
-    headControls.insertBefore(pipBtn, closeBtn ? closeBtn.previousElementSibling : null);
+    headControls.insertBefore(pipBtn, closeBtn || null);
   }
 
   const dock = h('div', 'lsyt-dock');
@@ -319,29 +319,24 @@
 
   const secScreen = h('div', 'lsyt-pop-sec lsyt-screen-sec');
   const screenTitle = h('div', 'lsyt-pop-label');
-  refreshers.push(() => { screenTitle.textContent = 'Tela e janela · ' + (LAY.orient === 'landscape' ? 'deitado' : 'em pé'); });
+  refreshers.push(() => { screenTitle.textContent = 'Tela e modo · ' + (LAY.orient === 'landscape' ? 'deitado' : 'em pé'); });
   secScreen.append(
     screenTitle,
     chipRow(
-      [['Tela cheia', 'big'], ['Janela', 'win'], ['Miniatura', 'mini']],
-      () => (isMini ? 'mini' : (LAY.big ? 'big' : 'win')),
+      [['Tela cheia', 'big'], ['Miniatura (PiP)', 'mini']],
+      () => (isMini ? 'mini' : 'big'),
       v => {
         if (v === 'mini') { toggleMini(true); return; }
         if (isMini) toggleMini(false);
-        panel.classList.toggle('is-big', v === 'big');
+        panel.classList.add('is-big');
       }
     ),
     h('div', 'lsyt-pop-label lsyt-pop-gap', 'Tamanhos'),
     rangeRow('Interface', 'ui', 70, 160, 5, '%', true),
     rangeRow('Fundo', 'bg', 20, 100, 5, '%', true),
     rangeRow('Miniatura', 'mw', 40, 92, 2, '%'),
-    rangeRow('Largura', 'w', 30, 100, 5, '%', false, true),
-    rangeRow('Altura', 'h', 30, 100, 5, '%', false, true),
     rangeRow('Botão', 'bubble', 40, 90, 2, 'dp'),
-    h('div', 'lsyt-pop-label lsyt-pop-gap', 'Posição da janela'),
-    chipRow([['Topo', 'top'], ['Centro', 'center'], ['Base', 'bottom']], () => LAY.v, v => send({ v })),
-    chipRow([['Esquerda', 'left'], ['Centro', 'center'], ['Direita', 'right']], () => LAY.ha, v => send({ ha: v })),
-    h('div', 'lsyt-pop-hint', 'No modo Miniatura, a janela se ajusta automaticamente em 16:9, permanece na tela fora do YouTube Music, pode ser arrastada livremente e mostra controles ao tocar.')
+    h('div', 'lsyt-pop-hint', 'No modo Miniatura (PiP), a janela fica em 16:9 por cima de outros apps, pode ser arrastada livremente e mostra controles ao tocar.')
   );
   const reset = h('button', 'lsyt-chip', 'Restaurar tela');
   reset.type = 'button';

@@ -194,7 +194,6 @@
     headBtns.append(
       searchBtn,
       gearBtn,
-      button('', 'Alternar tela cheia e janela', () => { if (window.__lsyt) panel.classList.toggle('is-big'); else toggleSetting('big'); }, 'lsyt-big-btn', UI_ICON.expand),
       button('', 'Fechar (Alt+L reabre)', () => setHidden(true), 'lsyt-close-btn', UI_ICON.close)
     );
     head.append(coverSlot, metaEl, headBtns);
@@ -2478,6 +2477,20 @@
   loadSettings();
   requestAnimationFrame(frame);
   setInterval(watchTrack, 700);
+
+  // Atualiza a capa e as cores assim que o Android enviar a imagem (mesmo se chegar após load())
+  if (window.__lsyt) {
+    window.__lsyt.onArtUpdate = url => {
+      if (!url) return;
+      const token = state.token;
+      setArt(url);
+      loadPalette(url).then(p => {
+        if (token !== state.token || !p) return;
+        state.palette = p;
+        applyTheme();
+      });
+    };
+  }
 
   chrome.runtime.onMessage.addListener(msg => {
     if (msg && msg.type === 'toggle') setHidden(!panel.hidden);

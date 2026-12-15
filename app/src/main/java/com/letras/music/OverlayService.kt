@@ -359,25 +359,20 @@ class OverlayService : Service() {
                 p.y = (if (sy >= 0) sy else statusBarPx() + dp(48)).coerceIn(margin, maxY)
             }
         } else {
-            val big = Prefs.big(this)
-            val w = if (big) ViewGroup.LayoutParams.MATCH_PARENT else m.widthPixels * Prefs.winW(this) / 100
-            val h = if (big) ViewGroup.LayoutParams.MATCH_PARENT else m.heightPixels * Prefs.winH(this) / 100
             WindowManager.LayoutParams(
-                w, h,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
                     WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
                     WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
                 PixelFormat.TRANSLUCENT
             ).also { p ->
-                p.gravity = if (big) {
-                    Gravity.TOP or Gravity.START
-                } else {
-                    val v = when (Prefs.vAlign(this)) { "center" -> Gravity.CENTER_VERTICAL; "bottom" -> Gravity.BOTTOM; else -> Gravity.TOP }
-                    val hh = when (Prefs.hAlign(this)) { "left" -> Gravity.START; "right" -> Gravity.END; else -> Gravity.CENTER_HORIZONTAL }
-                    v or hh
-                }
+                p.gravity = Gravity.TOP or Gravity.START
                 p.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE // teclado na busca de letra
+                if (Build.VERSION.SDK_INT >= 30) {
+                    p.fitInsetsTypes = 0
+                }
             }
         }
         if (isExternalDisplay) {
@@ -420,7 +415,7 @@ class OverlayService : Service() {
             }
         }
         Hz.hint(this, panelRoot)
-        js("window.__lsyt&&__lsyt.show&&__lsyt.show(${Prefs.big(this)},$mini)")
+        js("window.__lsyt&&__lsyt.show&&__lsyt.show(true,$mini)")
         pushLayout()
         pushInsets()
     }
@@ -451,7 +446,7 @@ class OverlayService : Service() {
     private fun pushInsets() {
         val d = targetMetrics().density
         var top = insets[0]
-        if (top == 0 && !isExternalDisplay && Prefs.big(this)) { // algumas telas não informam a barra de status para janelas flutuantes
+        if (top == 0 && !isExternalDisplay) { // algumas telas não informam a barra de status para janelas flutuantes
             val id = resources.getIdentifier("status_bar_height", "dimen", "android")
             if (id > 0) top = resources.getDimensionPixelSize(id)
         }
