@@ -1,12 +1,18 @@
 package com.letras.music
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.PixelFormat
@@ -23,10 +29,12 @@ import android.view.Display
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.WindowManager
+import android.view.animation.PathInterpolator
 import android.webkit.JavascriptInterface
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebView
@@ -78,7 +86,20 @@ class OverlayService : Service() {
 
     private var expanded = false
     private var mini = false
+    private var orientationMode = "auto" // "auto" | "landscape" | "portrait"
     private var panelLp: WindowManager.LayoutParams? = null
+    private var pipAnim: ValueAnimator? = null
+    private val sysKeyReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action != Intent.ACTION_CLOSE_SYSTEM_DIALOGS) return
+            val reason = intent.getStringExtra("reason") ?: ""
+            if (reason == "homekey" || reason == "recentapps" || reason == "fs_gesture") {
+                main.post {
+                    if (expanded && !mini) setMiniMode(true)
+                }
+            }
+        }
+    }
     private var hasSession = false
     private var lastSessionAt = 0L
     private var lastNone = false
@@ -94,6 +115,11 @@ class OverlayService : Service() {
         displayMgr = getSystemService(DISPLAY_SERVICE) as DisplayManager
         bindTargetDisplay(forceDefault = false)
         displayMgr.registerDisplayListener(displayListener, main)
+        try {
+            val f = IntentFilter(Intent.ACTION_CLOSE_SYSTEM_DIALOGS)
+            if (Build.VERSION.SDK_INT >= 33) registerReceiver(sysKeyReceiver, f, Context.RECEIVER_EXPORTED)
+            else @Suppress("DEPRECATION") registerReceiver(sysKeyReceiver, f)
+        } catch (e: Exception) { /* ok */ }
         createChannel()
         startForeground(NOTIF_ID, notification()) // precisa ser a primeira coisa (prazo de 5 s)
 
@@ -157,6 +183,8 @@ class OverlayService : Service() {
 
     override fun onDestroy() {
         running = false
+        pipAnim?.cancel()
+        try { unregisterReceiver(sysKeyReceiver) } catch (e: Exception) { /* ok */ }
         try { displayMgr.unregisterDisplayListener(displayListener) } catch (e: Exception) { /* ok */ }
         tracker.stop()
         main.removeCallbacksAndMessages(null)
@@ -255,6 +283,7 @@ class OverlayService : Service() {
         val ctx = ContextThemeWrapper(this, android.R.style.Theme_DeviceDefault)
         web = WebView(ctx)
         web.setBackgroundColor(Color.TRANSPARENT)
+        web.setLayerType(View.LAYER_TYPE_HARDWARE, null)
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         web.settings.allowContentAccess = false
@@ -281,7 +310,7 @@ class OverlayService : Service() {
         createWeb()
         panelRoot = PanelRoot(
             ContextThemeWrapper(this, android.R.style.Theme_DeviceDefault),
-            onBack = { collapse(true) },
+            onBack = { if (expanded && !mini) setMiniMode(true) else collapse(true) },
             onDrag = { dx, dy, done -> dragMini(dx, dy, done) }
         )
         panelRoot.addView(
@@ -311,12 +340,56 @@ class OverlayService : Service() {
     }
 
     private fun setMiniMode(on: Boolean) {
+        if (mini == on && expanded) return
+        pipAnim?.cancel()
+        val m = targetMetrics()
+        val fromW = panelLp?.width?.takeIf { it > 0 } ?: m.widthPixels
+        val fromH = panelLp?.height?.takeIf { it > 0 } ?: m.heightPixels
+        val fromX = panelLp?.x ?: 0
+        val fromY = panelLp?.y ?: 0
+
         mini = on
         panelRoot.miniDrag = on
         if (expanded) {
-            try { wm.updateViewLayout(panelRoot, panelParams()) } catch (e: Exception) { /* ok */ }
-            pushInsets()
-            js("window.__lsyt&&__lsyt.setMini&&__lsyt.setMini($on)")
+            val target = panelParams()
+            val toW = if (target.width > 0) target.width else m.widthPixels
+            val toH = if (target.height > 0) target.height else m.heightPixels
+            val toX = target.x
+            val toY = target.y
+
+            if (on) js("window.__lsyt&&__lsyt.setMini&&__lsyt.setMini(true)")
+
+            val animLp = WindowManager.LayoutParams().apply { copyFrom(target) }
+            animLp.width = fromW
+            animLp.height = fromH
+            animLp.x = fromX
+            animLp.y = fromY
+            panelLp = animLp
+
+            val va = ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = 340L
+                interpolator = PathInterpolator(0.18f, 0.92f, 0.22f, 1f)
+                addUpdateListener { a ->
+                    if (!expanded) { a.cancel(); return@addUpdateListener }
+                    val f = a.animatedValue as Float
+                    animLp.width = (fromW + (toW - fromW) * f).toInt().coerceAtLeast(120)
+                    animLp.height = (fromH + (toH - fromH) * f).toInt().coerceAtLeast(80)
+                    animLp.x = (fromX + (toX - fromX) * f).toInt()
+                    animLp.y = (fromY + (toY - fromY) * f).toInt()
+                    try { wm.updateViewLayout(panelRoot, animLp) } catch (e: Exception) { /* ok */ }
+                }
+                addListener(object : AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(animation: Animator) {
+                        if (!expanded) return
+                        panelLp = target
+                        try { wm.updateViewLayout(panelRoot, target) } catch (e: Exception) { /* ok */ }
+                        pushInsets()
+                        if (!on) js("window.__lsyt&&__lsyt.setMini&&__lsyt.setMini(false)")
+                    }
+                })
+            }
+            pipAnim = va
+            va.start()
         }
         pushLayout()
     }
@@ -370,6 +443,11 @@ class OverlayService : Service() {
             ).also { p ->
                 p.gravity = Gravity.TOP or Gravity.START
                 p.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE // teclado na busca de letra
+                p.screenOrientation = when (orientationMode) {
+                    "landscape" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                    "portrait" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                    else -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                }
                 if (Build.VERSION.SDK_INT >= 30) {
                     p.fitInsetsTypes = 0
                 }
@@ -392,8 +470,16 @@ class OverlayService : Service() {
         hideBubble()
         panelRoot.miniDrag = mini
         try {
+            panelRoot.alpha = 0f
+            panelRoot.scaleX = 0.96f
+            panelRoot.scaleY = 0.96f
             wm.addView(panelRoot, panelParams())
             expanded = true
+            panelRoot.animate()
+                .alpha(1f).scaleX(1f).scaleY(1f)
+                .setDuration(240L)
+                .setInterpolator(PathInterpolator(0.2f, 0.9f, 0.25f, 1f))
+                .start()
         } catch (e: Exception) { // sem permissão ou tela externa recusou overlay: tenta tela principal
             if (isExternalDisplay) {
                 externalOverlayFailed = true
@@ -628,6 +714,22 @@ class OverlayService : Service() {
         @JavascriptInterface
         fun setMini(on: Boolean) {
             main.post { setMiniMode(on) }
+        }
+
+        /** Força orientação da tela no modo tela cheia ("auto" | "landscape" | "portrait"). */
+        @JavascriptInterface
+        fun setOrientation(mode: String) {
+            main.post {
+                orientationMode = when (mode) {
+                    "landscape", "portrait" -> mode
+                    else -> "auto"
+                }
+                if (expanded && !mini) {
+                    try { wm.updateViewLayout(panelRoot, panelParams()) } catch (e: Exception) { /* ok */ }
+                    pushInsets()
+                    pushLayout()
+                }
+            }
         }
 
         /** Valores atuais de tela/janela (JSON). */

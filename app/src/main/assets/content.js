@@ -42,7 +42,9 @@
     ['wiggle', '🌊 Balanço'], ['matrix', '■ Matrix'], ['love', '♥ Corações'], ['anime', '🌸 Anime'],
     ['jpkara', '🎤 Karaokê TV']
   ];
-  const ALL_ANIMS = ANIMS.concat(EDITS);
+  const KIN = globalThis.LSYT_KINETIC || null;
+  const KINETICS = KIN ? KIN.PRESETS.map(p => [p.id, p.name]) : [];
+  const ALL_ANIMS = ANIMS.concat(EDITS, KINETICS);
   const AUTO_ANIMS = new Set(['shuffle', 'adaptive']);
   const KICK = new Set([
     'tiktok', 'flash', 'zoomcut', 'vhs',
@@ -96,6 +98,7 @@
     lang: LANGS.some(l => l[0] === navLang) ? navLang : 'pt',
     tr: false, rm: false, big: false, autoSync: true,
     bgMotion: true, phoneticRm: false, phoneticLang: 'auto',
+    kinBlur: 100, kinScale: 100, kinSpeed: 100, kinGap: 125, kinBg: 'mesh', kinMetaPos: 'under',
     sizeLyric: 100, sizeTr: 100, sizeRm: 100, font: 'padrao', customFont: '', ruby: 'off'
   };
   const state = {
@@ -119,6 +122,7 @@
   let fontSel, customFont, fx, layoutSig = '', rubyBtn;
   let capaTg, bgMotionTg, trTg, trSubEl, rmTg, phoneticTg, phoneticWrap, animModeHintEl;
   let activeTab = 'tema', tabBtns = {}, tabPanels = {};
+  let kineticEngine = null, kineticStage = null, kinBgChips = {}, kinMetaChips = {}, kinInputs = {};
   const sizeInputs = {};
 
   const UI_ICON = {
@@ -226,6 +230,15 @@
     const scrub = el('div', 'lsyt-scrub');
     timeCurEl = el('span', 'lsyt-t-cur', '0:00');
     const bar = el('div', 'lsyt-bar');
+    bar.title = 'Clique para avançar ou voltar na música';
+    bar.style.cursor = 'pointer';
+    bar.addEventListener('click', e => {
+      const v = getVideo();
+      if (!v || !isFinite(v.duration) || v.duration <= 0) return;
+      const r = bar.getBoundingClientRect();
+      if (r.width <= 0) return;
+      v.currentTime = clamp01((e.clientX - r.left) / r.width) * v.duration;
+    });
     barFill = el('div', 'lsyt-bar-fill');
     bar.append(barFill);
     timeDurEl = el('span', 'lsyt-t-dur', '0:00');
@@ -241,6 +254,10 @@
     viewport = el('div', 'lsyt-viewport');
     track = el('div', 'lsyt-track');
     viewport.append(track);
+    if (KIN) {
+      kineticEngine = new KIN.KineticEngine();
+      kineticStage = new KIN.KineticStage(viewport);
+    }
     viewport.addEventListener('click', e => {
       if (panel.dataset.menu === 'open') {
         e.stopPropagation();
@@ -453,7 +470,7 @@
     pLetra.dataset.panel = 'letra';
     pLetra.append(el('h3', 'lsyt-sec-title', 'Modo automático'));
     const autoRow = el('div', 'lsyt-chips');
-    [['adaptive', 'Adaptativo (conforme a música)'], ['shuffle', 'Aleatório (muda a cada música)']].forEach(([id, name]) => {
+    [['adaptive', 'Adaptativo'], ['shuffle', 'Aleatório']].forEach(([id, name]) => {
       const b = el('button', 'lsyt-chip', name);
       b.type = 'button';
       b.addEventListener('click', () => {
@@ -480,15 +497,19 @@
     subTabs.setAttribute('role', 'tablist');
     let activeStyleGroup = 'anims';
     const animOnly = ANIMS.filter(([id]) => !AUTO_ANIMS.has(id));
-    const subAnimBtn = el('button', 'lsyt-subtab', `Animações (${animOnly.length})`);
+    const subAnimBtn = el('button', 'lsyt-subtab', 'Animações');
     subAnimBtn.type = 'button';
     subAnimBtn.setAttribute('role', 'tab');
     subAnimBtn.setAttribute('aria-selected', 'true');
-    const subEditBtn = el('button', 'lsyt-subtab', `Estilos de edit (${EDITS.length})`);
+    const subEditBtn = el('button', 'lsyt-subtab', 'Edit');
     subEditBtn.type = 'button';
     subEditBtn.setAttribute('role', 'tab');
     subEditBtn.setAttribute('aria-selected', 'false');
-    subTabs.append(subAnimBtn, subEditBtn);
+    const subKinBtn = el('button', 'lsyt-subtab', 'Cinética');
+    subKinBtn.type = 'button';
+    subKinBtn.setAttribute('role', 'tab');
+    subKinBtn.setAttribute('aria-selected', 'false');
+    subTabs.append(subAnimBtn, subEditBtn, subKinBtn);
 
     const grpAnims = el('div', 'lsyt-style-group');
     const rowAnims = el('div', 'lsyt-chips');
@@ -515,29 +536,138 @@
     });
     grpEdits.append(rowEdits);
 
+    // Sub-aba Cinética: filtros por categoria + 32 cards + controles rápidos
+    const grpKin = el('div', 'lsyt-style-group');
+    grpKin.hidden = true;
+    let activeKinCat = 'all';
+    const kinCatRow = el('div', 'lsyt-kcat-row');
+    const kinCardsGrid = el('div', 'lsyt-kcards');
+    const kinCatBtns = {};
+
+    const syncKinCards = () => {
+      const q = styleFilter.value.trim().toLowerCase();
+      [...kinCardsGrid.children].forEach(c => {
+        const matchQ = !q || c.dataset.search.includes(q);
+        const matchCat = q ? true : (activeKinCat === 'all' || c.dataset.cat === activeKinCat);
+        c.hidden = !(matchQ && matchCat);
+      });
+      Object.entries(kinCatBtns).forEach(([cid, btn]) => btn.setAttribute('aria-pressed', String(cid === activeKinCat)));
+    };
+
+    if (KIN) {
+      KIN.CATEGORIES.forEach(([cid, label]) => {
+        const b = el('button', 'lsyt-chip', label);
+        b.type = 'button';
+        b.setAttribute('aria-pressed', String(cid === 'all'));
+        b.addEventListener('click', () => { activeKinCat = cid; syncKinCards(); });
+        kinCatBtns[cid] = b;
+        kinCatRow.append(b);
+      });
+
+      KIN.PRESETS.forEach(p => {
+        const card = el('button', 'lsyt-kcard');
+        card.type = 'button';
+        card.dataset.cat = p.cat;
+        card.dataset.search = (p.name + ' ' + p.desc + ' ' + p.badge).toLowerCase();
+        const prev = el('div', 'lsyt-kcard-prev', p.badge);
+        prev.dataset.cat = p.cat;
+        const nm = el('div', 'lsyt-kcard-name', p.name);
+        const ds = el('div', 'lsyt-kcard-desc', p.desc);
+        card.append(prev, nm, ds);
+        card.addEventListener('click', () => {
+          settings.anim = p.id;
+          saveSettings();
+          applySettings();
+        });
+        chips[p.id] = card;
+        kinCardsGrid.append(card);
+      });
+
+      const kinCtrl = el('div', 'lsyt-kctrl');
+      kinCtrl.append(el('h3', 'lsyt-sec-title', 'Ajustes cinéticos'));
+      const mkKinRange = (key, label, min, max, step, fmt) => {
+        const row = el('label', 'lsyt-size-row');
+        const rng = el('input', 'lsyt-range');
+        rng.type = 'range';
+        rng.min = min;
+        rng.max = max;
+        rng.step = step;
+        const val = el('span', 'lsyt-size-val', fmt(settings[key]));
+        rng.addEventListener('input', () => {
+          settings[key] = +rng.value;
+          val.textContent = fmt(settings[key]);
+        });
+        rng.addEventListener('change', saveSettings);
+        kinInputs[key] = { rng, val, fmt };
+        row.append(el('span', 'lsyt-size-name', label), rng, val);
+        return row;
+      };
+      kinCtrl.append(
+        mkKinRange('kinBlur', 'Blur', 0, 150, 10, v => v + '%'),
+        mkKinRange('kinScale', 'Fonte', 70, 150, 5, v => v + '%'),
+        mkKinRange('kinGap', 'Espaço', 70, 200, 5, v => v + '%'),
+        mkKinRange('kinSpeed', 'Velocidade', 50, 180, 10, v => (v / 100).toFixed(1).replace('.', ',') + 'x')
+      );
+      const bgRow = el('div', 'lsyt-chips');
+      bgRow.style.marginTop = '8px';
+      [['mesh', 'Fundo: Mesh da capa'], ['amoled', 'Fundo: AMOLED puro']].forEach(([id, label]) => {
+        const b = el('button', 'lsyt-chip', label);
+        b.type = 'button';
+        b.addEventListener('click', () => {
+          settings.kinBg = id;
+          saveSettings();
+          applySettings();
+        });
+        kinBgChips[id] = b;
+        bgRow.append(b);
+      });
+      kinCtrl.append(bgRow);
+      const posRow = el('div', 'lsyt-chips');
+      posRow.style.marginTop = '6px';
+      [['under', 'Tradução: Abaixo da letra'], ['bottom', 'Tradução: Na base']].forEach(([id, label]) => {
+        const b = el('button', 'lsyt-chip', label);
+        b.type = 'button';
+        b.addEventListener('click', () => {
+          settings.kinMetaPos = id;
+          saveSettings();
+          applySettings();
+        });
+        kinMetaChips[id] = b;
+        posRow.append(b);
+      });
+      kinCtrl.append(posRow);
+      grpKin.append(kinCatRow, kinCardsGrid, kinCtrl);
+    }
+
     const syncStyleGroups = () => {
       const q = styleFilter.value.trim().toLowerCase();
       if (q) {
         grpAnims.hidden = false;
         grpEdits.hidden = false;
+        grpKin.hidden = false;
         [rowAnims, rowEdits].forEach(r => {
           [...r.children].forEach(c => { c.hidden = !c.dataset.name.includes(q); });
         });
+        syncKinCards();
       } else {
         [rowAnims, rowEdits].forEach(r => {
           [...r.children].forEach(c => { c.hidden = false; });
         });
         grpAnims.hidden = activeStyleGroup !== 'anims';
         grpEdits.hidden = activeStyleGroup !== 'edits';
+        grpKin.hidden = activeStyleGroup !== 'kinetic';
+        syncKinCards();
       }
       subAnimBtn.setAttribute('aria-selected', String(activeStyleGroup === 'anims'));
       subEditBtn.setAttribute('aria-selected', String(activeStyleGroup === 'edits'));
+      subKinBtn.setAttribute('aria-selected', String(activeStyleGroup === 'kinetic'));
     };
     subAnimBtn.addEventListener('click', () => { activeStyleGroup = 'anims'; styleFilter.value = ''; syncStyleGroups(); });
     subEditBtn.addEventListener('click', () => { activeStyleGroup = 'edits'; styleFilter.value = ''; syncStyleGroups(); });
+    subKinBtn.addEventListener('click', () => { activeStyleGroup = 'kinetic'; styleFilter.value = ''; syncStyleGroups(); });
     styleFilter.addEventListener('input', syncStyleGroups);
 
-    pLetra.append(styleFilter, subTabs, grpAnims, grpEdits);
+    pLetra.append(styleFilter, subTabs, grpAnims, grpEdits, grpKin);
 
     // ---------- Aba 3: Texto ----------
     const pTexto = el('div', 'lsyt-tab-panel');
@@ -908,6 +1038,12 @@
     if (!PHONETIC_LANGS.some(p => p[0] === settings.phoneticLang)) settings.phoneticLang = 'auto';
     if (typeof settings.bgMotion !== 'boolean') settings.bgMotion = true;
     if (typeof settings.phoneticRm !== 'boolean') settings.phoneticRm = false;
+    settings.kinBlur = Math.min(150, Math.max(0, Math.round(settings.kinBlur != null && isFinite(+settings.kinBlur) ? +settings.kinBlur : 100)));
+    settings.kinScale = Math.min(150, Math.max(70, Math.round(settings.kinScale != null && isFinite(+settings.kinScale) ? +settings.kinScale : 100)));
+    settings.kinSpeed = Math.min(180, Math.max(50, Math.round(settings.kinSpeed != null && isFinite(+settings.kinSpeed) ? +settings.kinSpeed : 100)));
+    settings.kinGap = Math.min(200, Math.max(70, Math.round(settings.kinGap != null && isFinite(+settings.kinGap) ? +settings.kinGap : 125)));
+    if (settings.kinBg !== 'amoled') settings.kinBg = 'mesh';
+    if (settings.kinMetaPos !== 'bottom') settings.kinMetaPos = 'under';
     settings.customFont = cleanFont(settings.customFont);
     SIZES.forEach(([key, , min, max]) => {
       settings[key] = Math.min(max, Math.max(min, Math.round(+settings[key] || 100)));
@@ -988,8 +1124,11 @@
   }
   function applyAnimAttrs() {
     const a = curAnim();
+    const isKin = !!(KIN && KIN.isKineticId(a));
     panel.dataset.anim = a;
     panel.dataset.kind = NEW_EDITS.has(a) ? 'edit2' : '';
+    panel.classList.toggle('is-kinetic', isKin);
+    if (!isKin) panel.classList.remove('is-kinetic-amoled');
     panel.classList.toggle('g-reveal', REVEAL.has(a));
     panel.classList.toggle('g-solid', SOLID.has(a));
     if (animModeHintEl) {
@@ -1057,6 +1196,12 @@
     Object.entries(swatches).forEach(([id, b]) => b.setAttribute('aria-pressed', String(id === settings.theme)));
     Object.entries(langChips).forEach(([id, b]) => b.setAttribute('aria-pressed', String(id === settings.lang)));
     Object.entries(phoneticChips).forEach(([id, b]) => b.setAttribute('aria-pressed', String(id === settings.phoneticLang)));
+    Object.entries(kinBgChips).forEach(([id, b]) => b.setAttribute('aria-pressed', String(id === settings.kinBg)));
+    Object.entries(kinMetaChips).forEach(([id, b]) => b.setAttribute('aria-pressed', String(id === settings.kinMetaPos)));
+    Object.entries(kinInputs).forEach(([k, o]) => {
+      if (String(o.rng.value) !== String(settings[k])) o.rng.value = settings[k];
+      o.val.textContent = o.fmt(settings[k]);
+    });
     langSel.value = settings.lang;
     if (syncAutoBtn) syncAutoBtn.setAttribute('aria-checked', String(settings.autoSync));
     applyLook();
@@ -1261,9 +1406,10 @@
     for (const row of raw.split(/\r?\n/)) {
       const stamps = [...row.matchAll(re)];
       if (!stamps.length) continue;
-      const text = row.replace(re, '').replace(/<\d+:\d+(?:[.,]\d+)?>/g, '').trim();
+      const rawLine = row.replace(re, '').trim();
+      const text = rawLine.replace(/<\d+:\d+(?:[.,]\d+)?>/g, '').replace(/<[^>]+>/g, '').trim();
       for (const m of stamps) {
-        out.push({ t: parseInt(m[1], 10) * 60 + parseFloat(m[2].replace(',', '.')), text: text || '♪' });
+        out.push({ t: parseInt(m[1], 10) * 60 + parseFloat(m[2].replace(',', '.')), text: text || '♪', rawText: rawLine });
       }
     }
     return out.sort((a, b) => a.t - b.t);
@@ -1392,7 +1538,7 @@
       const lang = detectLang(l.text, songJa);
       const toks = tokenize(l.text, lang);
       const wts = toks.map(t => sylWeight(t.text, lang === 'ja') + (PAUSE.test(t.text) ? 0.8 : 0));
-      return { t: l.t, instr: false, text: l.text, lang, toks, wts, units: wts.reduce((a, b) => a + b, 0) };
+      return { t: l.t, instr: false, text: l.text, rawText: l.rawText || '', lang, toks, wts, units: wts.reduce((a, b) => a + b, 0) };
     });
 
     const spu = secPerUnit(prep);
@@ -1416,7 +1562,7 @@
         dur = gap <= est * 1.35 ? gap * 0.95 : est; // linha colada na próxima: ocupa o intervalo todo
       }
       dur = Math.max(0.3, dur);
-      return { t: l.t, text: l.text, instr: l.instr, lang: l.lang, words: ws, dur, el: null, d: -1, rmEl: null, trEl: null };
+      return { t: l.t, text: l.text, rawText: l.rawText || '', instr: l.instr, lang: l.lang, words: ws, dur, el: null, d: -1, rmEl: null, trEl: null };
     });
   }
 
@@ -1445,6 +1591,7 @@
       return d;
     }));
     viewport.scrollTop = 0;
+    if (kineticEngine) kineticEngine.setLines(state.lines);
     requestAnimationFrame(() => {
       place(true);
       track.classList.add('is-ready');
@@ -1560,6 +1707,26 @@
     const t = playTime(v) + state.offset + LEAD;
     const idx = indexAt(t);
     if (idx !== state.active) applyActive(idx, Math.abs(idx - state.active) > 3);
+
+    const activeAnim = panel.dataset.anim;
+    if (KIN && kineticEngine && kineticStage && KIN.isKineticId(activeAnim)) {
+      try {
+        if (state.lines.length && (kineticEngine.sourceRef !== state.lines || !kineticEngine.words.length)) {
+          kineticEngine.setLines(state.lines);
+        }
+        const preset = KIN.PRESET_MAP.get(activeAnim);
+        const fs = kineticEngine.step(t, performance.now(), settings.kinSpeed / 100);
+        kineticStage.render(fs, preset, {
+          blur: settings.kinBlur / 100,
+          scale: settings.kinScale / 100,
+          speed: settings.kinSpeed / 100,
+          gap: settings.kinGap / 100,
+          bg: settings.kinBg,
+          metaPos: settings.kinMetaPos
+        }, panel);
+      } catch (err) { /* protege o loop de animação contra congelamento */ }
+      return;
+    }
 
     const line = state.lines[idx];
     if (!line) return;
@@ -1782,9 +1949,11 @@
     return text.replace(/[\p{L}’']+/gu, m => fn(m));
   }
 
-  function resolvePhoneticLang(slHint) {
+  function resolvePhoneticLang(text, slHint) {
     if (settings.phoneticLang && settings.phoneticLang !== 'auto') return settings.phoneticLang;
     if (slHint && ['de', 'fr', 'en', 'it', 'es', 'pt'].includes(slHint.slice(0, 2))) return slHint.slice(0, 2);
+    const lineLang = detectLatinLang(text);
+    if (lineLang) return lineLang;
     if (!state.songLangHint && state.items.length) {
       const sample = state.items.slice(0, 12).map(x => x.text).join(' ');
       state.songLangHint = detectLatinLang(sample);
@@ -1800,7 +1969,7 @@
     }
     if (/[\u0400-\u04ff]/.test(text)) return cyrillicToLatin(text);
     if (settings.phoneticRm && !NON_LATIN.test(text)) {
-      const pl = resolvePhoneticLang(sl);
+      const pl = resolvePhoneticLang(text, sl);
       if (pl === 'pt' && settings.phoneticLang === 'auto') return '';
       return phoneticLine(text, pl);
     }
@@ -2120,6 +2289,7 @@
     line.el.style.setProperty('--n', line.words.length);
     line.jaAnalyzed = true;
     line.words.forEach(w => paintWord(w));
+    if (kineticEngine) kineticEngine.setLines(state.lines);
   }
 
   // Com a leitura em mãos o tempo de cada palavra fica mais certo (kanji = várias moras)
@@ -2303,6 +2473,7 @@
     track.classList.remove('is-ready');
     track.replaceChildren();
     track.style.transform = 'translateY(0)';
+    if (kineticEngine) kineticEngine.setLines([]);
     panel.classList.remove('is-plain');
     state.songJa = false;
     rubyBtn.hidden = true;
@@ -2392,6 +2563,7 @@
     track.classList.remove('is-ready');
     track.replaceChildren();
     track.style.transform = 'translateY(0)';
+    if (kineticEngine) kineticEngine.setLines([]);
     panel.classList.remove('is-plain');
 
     titleEl.textContent = tr.title;

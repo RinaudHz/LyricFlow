@@ -319,6 +319,14 @@
 
   const secScreen = h('div', 'lsyt-pop-sec lsyt-screen-sec');
   const screenTitle = h('div', 'lsyt-pop-label');
+  let orientMode = 'auto';
+  const applyOrient = m => {
+    orientMode = (m === 'landscape' || m === 'portrait') ? m : 'auto';
+    try { if (typeof Android.setOrientation === 'function') Android.setOrientation(orientMode); } catch (e) { /* ok */ }
+  };
+  store.get('lsyt-orient').then(r => {
+    if (r && r['lsyt-orient']) { applyOrient(r['lsyt-orient']); refreshAll(); }
+  });
   refreshers.push(() => { screenTitle.textContent = 'Tela e modo · ' + (LAY.orient === 'landscape' ? 'deitado' : 'em pé'); });
   secScreen.append(
     screenTitle,
@@ -330,6 +338,12 @@
         if (isMini) toggleMini(false);
         panel.classList.add('is-big');
       }
+    ),
+    h('div', 'lsyt-pop-label lsyt-pop-gap', 'Orientação (Tela deitada)'),
+    chipRow(
+      [['Automática', 'auto'], ['Tela deitada', 'landscape'], ['Em pé', 'portrait']],
+      () => orientMode,
+      v => { applyOrient(v); store.set({ 'lsyt-orient': v }); }
     ),
     h('div', 'lsyt-pop-label lsyt-pop-gap', 'Tamanhos'),
     rangeRow('Interface', 'ui', 70, 160, 5, '%', true),

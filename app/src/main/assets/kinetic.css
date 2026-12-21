@@ -1,0 +1,516 @@
+/* ======================================================================
+   LyricFlow — Estilos do Palco Cinético (KineticStage) e da aba Cinética
+   ====================================================================== */
+
+/* ================= Ativação do palco cinético ================= */
+.lsyt-kstage {
+  display: none;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  perspective: 900px;
+  perspective-origin: 50% 50%;
+  pointer-events: none;
+  contain: layout style paint;
+  transform: translateZ(0);
+  --kscale: 1;
+  --kbeat: 0;
+  --kwp: 0;
+}
+
+.lsyt-panel.is-kinetic:not(.is-plain) .lsyt-track {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+.lsyt-panel.is-kinetic:not(.is-plain) .lsyt-kstage {
+  display: block;
+}
+.lsyt-panel.is-kinetic:not(.is-plain) .lsyt-viewport {
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+
+/* Fundo AMOLED puro (#000000) quando selecionado ou no Brutalist Impact */
+.lsyt-panel.is-kinetic.is-kinetic-amoled {
+  background: #000000 !important;
+}
+.lsyt-panel.is-kinetic.is-kinetic-amoled .lsyt-bg,
+.lsyt-panel.is-kinetic.is-kinetic-amoled .lsyt-blobs,
+.lsyt-panel.is-kinetic.is-kinetic-amoled .lsyt-shade {
+  opacity: 0 !important;
+}
+
+/* Máscara de fade aplicada SOMENTE na camada de palavras — nunca apaga tradução/romaji! */
+.lsyt-klayer {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 12%, #000 84%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 12%, #000 84%, transparent 100%);
+}
+
+.lsyt-kw,
+.lsyt-kecho {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  max-width: 90%;
+  font-family: var(--lfont, var(--lf-font-display));
+  font-size: calc(clamp(34px, 10vw, 58px) * var(--ls, 1) * var(--kscale, 1));
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.028em;
+  color: var(--fill, #fff);
+  white-space: nowrap;
+  text-align: center;
+  will-change: transform, opacity;
+  transform-origin: center center;
+  backface-visibility: hidden;
+}
+
+.lsyt-krt {
+  display: block;
+  font-family: var(--lf-font-ui);
+  font-size: 0.3em;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.78);
+  margin-bottom: 0.14em;
+  line-height: 1.1;
+}
+.lsyt-krt:empty { display: none; }
+
+/* Constelação SVG do Orbit Ring (inspirado no vídeo 2) */
+.lsyt-kconst {
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+.lsyt-kconst polyline {
+  stroke: color-mix(in srgb, var(--c1, #ff4f8b) 55%, rgba(255, 255, 255, 0.25));
+  stroke-width: 0.35;
+  stroke-dasharray: 1.2 1.2;
+}
+.lsyt-kstage:is([data-klayout="orbit"], [data-klayout="web"], [data-klayout="radar"], [data-klayout="neural"]) .lsyt-kw.is-active::after {
+  content: "+";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  transform: translate(-50%, 4px);
+  font-size: 0.42em;
+  font-weight: 700;
+  color: var(--c1, #ff4f8b);
+  text-shadow: 0 0 12px var(--c1, #ff4f8b);
+}
+
+.lsyt-kw-txt {
+  position: relative;
+  display: inline-block;
+}
+
+/* Cópias fantasma do Echo Stack */
+.lsyt-kecho {
+  color: var(--c1, #7c5cff);
+  opacity: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* ================= Variações por layout cinético ================= */
+
+/* Glass Slab */
+.lsyt-kstage[data-klayout="glass"] .lsyt-kw {
+  padding: 0.22em 0.56em;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+.lsyt-kstage[data-klayout="glass"] .lsyt-kw.is-active {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.34);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+}
+
+/* Split Curtain */
+.lsyt-ksplit-top,
+.lsyt-ksplit-bot {
+  display: block;
+  will-change: transform;
+}
+.lsyt-ksplit-top {
+  clip-path: inset(0 0 50% 0);
+}
+.lsyt-ksplit-bot {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(50% 0 0 0);
+}
+
+/* Liquid Fill: outline que preenche da esquerda para a direita */
+.lsyt-kstage[data-klayout="liquid"] .lsyt-kw .lsyt-kw-txt {
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.52);
+}
+.lsyt-kstage[data-klayout="liquid"] .lsyt-kw.is-active .lsyt-kw-txt {
+  -webkit-text-stroke: 1.5px var(--fill, #fff);
+  background-image: linear-gradient(90deg, var(--fill, #fff) calc(var(--wp, 0) * 100%), transparent calc(var(--wp, 0) * 100%));
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+/* Spotlight Beam */
+.lsyt-kspot {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: radial-gradient(circle 165px at 50% 46%, rgba(255, 255, 255, 0.12) 0%, rgba(0, 0, 0, 0.35) 52%, rgba(0, 0, 0, 0.88) 100%);
+  pointer-events: none;
+}
+
+/* Invert Bar */
+.lsyt-kstage[data-klayout="invertbar"] .lsyt-kw.is-active .lsyt-kw-txt {
+  padding: 0.1em 0.36em;
+  color: #100d18;
+  z-index: 1;
+}
+.lsyt-kstage[data-klayout="invertbar"] .lsyt-kw.is-active .lsyt-kw-txt::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 10px;
+  background: var(--fill, #fff);
+  transform-origin: left center;
+  transform: scaleX(calc(0.2 + var(--wp, 0) * 0.8));
+}
+
+/* Highlighter Swipe */
+.lsyt-kstage[data-klayout="highlighter"] .lsyt-kw.is-active .lsyt-kw-txt {
+  padding: 0.04em 0.28em;
+  z-index: 1;
+}
+.lsyt-kstage[data-klayout="highlighter"] .lsyt-kw.is-active .lsyt-kw-txt::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.06em;
+  height: 0.56em;
+  z-index: -1;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--c1, #ff4f8b), var(--c2, #7c5cff));
+  opacity: 0.88;
+  transform-origin: left center;
+  transform: scaleX(var(--wp, 0));
+}
+
+/* Wave Baseline */
+.lsyt-kch {
+  display: inline-block;
+  will-change: transform;
+}
+
+/* Brutalist Impact */
+.lsyt-kstage[data-klayout="brutalist"] .lsyt-kw {
+  font-size: calc(clamp(40px, 13vw, 78px) * var(--ls, 1) * var(--kscale, 1));
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: -0.045em;
+  max-width: 94%;
+}
+
+/* Swiss Grid */
+.lsyt-kstage[data-klayout="swiss"] .lsyt-kw {
+  left: 24px;
+  text-align: left;
+  transform-origin: left center;
+}
+.lsyt-kts {
+  position: absolute;
+  left: 24px;
+  top: 22%;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 11.5px;
+  letter-spacing: 0.12em;
+  color: var(--c1, #7c5cff);
+  opacity: 0.85;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Mono Typewriter */
+.lsyt-kstage[data-klayout="typewriter"] .lsyt-kw {
+  font-family: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.lsyt-kstage[data-klayout="typewriter"] .lsyt-kw.is-active .lsyt-kw-txt::after {
+  content: "";
+  display: inline-block;
+  width: 0.1em;
+  height: 0.92em;
+  margin-left: 0.1em;
+  vertical-align: -0.08em;
+  background: var(--c1, #fff);
+  animation: lsyt-kblink 0.72s steps(2, start) infinite;
+}
+@keyframes lsyt-kblink {
+  50% { opacity: 0; }
+}
+
+/* Outline Whisper */
+.lsyt-kstage[data-klayout="outline"] .lsyt-kw:not(.is-active) .lsyt-kw-txt {
+  color: transparent;
+  -webkit-text-stroke: 1.3px rgba(255, 255, 255, 0.55);
+  font-weight: 600;
+}
+
+/* VHS Scanline */
+.lsyt-kvhs {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: repeating-linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.04) 0px,
+    rgba(255, 255, 255, 0.04) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  mix-blend-mode: screen;
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+/* ================= Tradução e pronúncia proporcionais e acompanhando a palavra ativa ================= */
+.lsyt-kmeta {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 12px;
+  z-index: 6;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 8px;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  opacity: 0;
+  will-change: transform, opacity;
+  transition: opacity 0.24s ease;
+  pointer-events: none;
+}
+
+/* Opção: tradução + romaji acompanhando logo abaixo da palavra ativa */
+.lsyt-kstage[data-kmeta="under"] .lsyt-kw,
+.lsyt-kstage[data-kmeta="under"] .lsyt-kecho {
+  top: 38%;
+}
+
+.lsyt-panel.show-tr .lsyt-kmeta.has-content,
+.lsyt-panel.show-rm .lsyt-kmeta.has-content {
+  opacity: 1;
+}
+.lsyt-kmeta.is-swap {
+  animation: lsyt-kswap 0.26s cubic-bezier(0.22, 0.9, 0.25, 1);
+}
+@keyframes lsyt-kswap {
+  from { opacity: 0.45; }
+  to { opacity: 1; }
+}
+.lsyt-kstage[data-klayout="swiss"] .lsyt-kmeta {
+  text-align: left;
+  align-items: flex-start;
+  left: 24px;
+}
+.lsyt-krm,
+.lsyt-ktr {
+  display: none;
+  font-family: var(--lf-font-ui);
+  line-height: 1.24;
+  max-width: 96%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.88), 0 0 20px rgba(0, 0, 0, 0.6);
+}
+.lsyt-krm {
+  font-size: calc(clamp(11px, 3vw, 13.5px) * var(--rs, 1));
+  font-weight: 500;
+  color: color-mix(in srgb, var(--c1, #a78bfa) 58%, #ffffff);
+  letter-spacing: 0.015em;
+  display: none;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.lsyt-ktr {
+  font-size: calc(clamp(13.5px, 3.8vw, 17px) * var(--ts, 1));
+  font-weight: 600;
+  color: #ffffff;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+.lsyt-panel.show-rm .lsyt-krm:not(:empty) { display: -webkit-box; }
+.lsyt-panel.show-tr .lsyt-ktr:not(:empty) { display: -webkit-box; }
+
+/* Borda luminosa ambiente estilo Lumn (trylumn.xyz) nos temas Neon Pulse e Modo Cinema */
+.lsyt-panel.is-kinetic[data-anim="k-glow-neon-pulse"]::after,
+.lsyt-panel.is-cinema-mode::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 calc(28px + var(--kbeat, 0) * 26px) color-mix(in srgb, var(--c1, #7c5cff) 42%, transparent),
+    inset 0 0 0 1.5px color-mix(in srgb, var(--c1, #7c5cff) 55%, transparent);
+  transition: box-shadow 0.12s ease-out;
+}
+
+/* Ajustes para Miniatura (PiP): mantém tradução e romaji visíveis abaixo da letra! */
+.lsyt-panel.is-mini .lsyt-kw,
+.lsyt-panel.is-mini .lsyt-kecho {
+  font-size: calc(clamp(16px, 7.6vw, 26px) * var(--kscale, 1));
+  top: 38%;
+}
+.lsyt-panel.is-mini .lsyt-kmeta {
+  left: 8px;
+  right: 8px;
+  top: auto !important;
+  bottom: 6px !important;
+  padding: 4px 8px;
+  border-radius: 10px;
+  gap: 2px;
+  background: rgba(10, 8, 18, 0.56);
+  border: 0;
+  box-shadow: none;
+}
+.lsyt-panel.is-mini .lsyt-krm { font-size: clamp(9px, 3.6vw, 11.5px) !important; }
+.lsyt-panel.is-mini .lsyt-ktr { font-size: clamp(10.5px, 4.2vw, 13.5px) !important; }
+.lsyt-panel.is-mini .lsyt-kts { display: none !important; }
+
+html.is-tv .lsyt-panel:not(.is-mini) .lsyt-kw,
+.lsyt-panel.is-cinema-mode .lsyt-kw {
+  font-size: calc(clamp(56px, 7.6vw, 118px) * var(--ls, 1) * var(--kscale, 1));
+}
+.lsyt-panel.is-cinema-mode .lsyt-kmeta {
+  bottom: 112px;
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 12px 22px;
+}
+.lsyt-panel.is-cinema-mode .lsyt-kstage[data-kmeta="under"] .lsyt-kmeta {
+  top: 58%;
+  bottom: auto;
+}
+.lsyt-panel.is-cinema-mode .lsyt-ktr { font-size: calc(21px * var(--ts, 1)); }
+.lsyt-panel.is-cinema-mode .lsyt-krm { font-size: calc(16px * var(--rs, 1)); }
+
+/* ================= UI da sub-aba Cinética (filtros sem cortar, cards e controles) ================= */
+.lsyt-kcat-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 2px 0 8px;
+}
+.lsyt-kcat-row .lsyt-chip {
+  flex: none;
+  min-height: 30px;
+  padding: 0 10px !important;
+  font-size: 11.5px !important;
+}
+
+.lsyt-kcards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 4px;
+}
+.lsyt-kcard {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--lf-fg);
+  transition: background var(--lf-t-fast), border-color var(--lf-t-fast), transform var(--lf-t-fast);
+}
+.lsyt-kcard:hover { background: rgba(255, 255, 255, 0.11); }
+.lsyt-kcard:active { transform: scale(0.97); }
+.lsyt-kcard[aria-pressed="true"] {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: var(--lf-fg);
+  box-shadow: 0 0 0 1px var(--lf-fg);
+}
+.lsyt-kcard[hidden] { display: none !important; }
+
+.lsyt-kcard-prev {
+  height: 34px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 9px;
+  font-family: var(--lf-font-display);
+  font-weight: 800;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--c1) 42%, #111), color-mix(in srgb, var(--c2) 32%, #0c0a14));
+  color: #fff;
+  overflow: hidden;
+  position: relative;
+}
+.lsyt-kcard-prev[data-cat="amoled"] {
+  background: #000;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.lsyt-kcard-prev::after {
+  content: "Aa";
+  font-size: 16px;
+  letter-spacing: -0.02em;
+  opacity: 0.9;
+}
+.lsyt-kcard-prev[data-cat="depth"]::after { text-shadow: 0 -6px 5px rgba(255, 255, 255, 0.35); }
+.lsyt-kcard-prev[data-cat="optics"]::after { transform: skewX(-14deg); text-shadow: 2px 0 #ff2b5e, -2px 0 #00e5ff; }
+.lsyt-kcard-prev[data-cat="mask"]::after { background: var(--c1); color: #120d1b; padding: 0 4px; border-radius: 4px; }
+.lsyt-kcard-prev[data-cat="atmo"]::after { text-shadow: 0 0 10px var(--c1), 0 0 18px var(--c2); }
+
+.lsyt-kcard-name {
+  font-family: var(--lf-font-display);
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1.15;
+}
+.lsyt-kcard-desc {
+  font-size: 11px;
+  line-height: 1.28;
+  color: var(--lf-fg-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Controles rápidos da aba Cinética */
+.lsyt-kctrl {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--lf-border-soft);
+}
+.lsyt-kctrl .lsyt-sec-title {
+  margin-top: 0;
+  margin-bottom: 10px;
+}

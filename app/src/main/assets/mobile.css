@@ -488,34 +488,34 @@ input { -webkit-user-select: text; user-select: text; }
   flex: none;
 }
 
-/* Segmented control das 5 abas */
+/* Segmented control das 5 abas — todas visíveis sem cortar */
 .lsyt-tabs {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 2px;
   margin: var(--lf-sp-3) var(--lf-sp-3) 0;
   padding: 3px;
   border-radius: var(--lf-r-tab-bar);
   background: rgba(255, 255, 255, 0.08);
-  overflow-x: auto;
-  scrollbar-width: none;
   flex: none;
 }
-.lsyt-tabs::-webkit-scrollbar { display: none; }
 .lsyt-tab {
   all: unset;
   box-sizing: border-box;
   cursor: pointer;
-  flex: 1 0 auto;
+  min-width: 0;
   min-height: 36px;
-  padding: 6px 10px;
+  padding: 6px 4px;
   border-radius: var(--lf-r-tab);
   text-align: center;
   font-family: var(--lf-font-ui);
   font-weight: 600;
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--lf-fg);
   opacity: 0.65;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   transition: background var(--lf-t-fast), opacity var(--lf-t-fast);
 }
 .lsyt-tab[aria-selected="true"] {
@@ -533,7 +533,14 @@ input { -webkit-user-select: text; user-select: text; }
   padding: var(--lf-sp-4) var(--lf-sp-4) var(--lf-sp-6);
   scrollbar-width: thin;
 }
-.lsyt-tab-panel.is-on { display: block; }
+.lsyt-tab-panel.is-on {
+  display: block;
+  animation: lsyt-tab-in 0.22s var(--lf-ease-out);
+}
+@keyframes lsyt-tab-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
 
 .lsyt-sec-title {
   margin: 0 0 10px;
@@ -686,9 +693,10 @@ input { -webkit-user-select: text; user-select: text; }
   color: var(--lf-on-light) !important;
 }
 
-/* Sub-abas separadas dentro da aba Letra (Animações / Estilos de edit) */
+/* Sub-abas separadas dentro da aba Letra (Animações / Edit / Cinética) */
 .lsyt-subtabs {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
   padding: 3px;
   border-radius: 12px;
@@ -698,16 +706,19 @@ input { -webkit-user-select: text; user-select: text; }
 .lsyt-subtab {
   all: unset;
   box-sizing: border-box;
-  flex: 1;
+  min-width: 0;
   min-height: 36px;
-  padding: 6px 10px;
+  padding: 6px 6px;
   border-radius: 9px;
   text-align: center;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--lf-fg);
   opacity: 0.68;
   cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   transition: background var(--lf-t-fast), opacity var(--lf-t-fast);
 }
 .lsyt-subtab[aria-selected="true"] {
@@ -874,8 +885,18 @@ html.is-tv .lsyt-panel:not(.is-mini) .lsyt-head {
   transition: opacity var(--lf-t-slow) ease;
 }
 html.is-tv .lsyt-panel:not(.is-mini) .lsyt-cover-slot {
-  width: 52px;
-  height: 52px;
+  width: 78px;
+  height: 78px;
+  border-radius: 16px;
+}
+html.is-tv .lsyt-panel:not(.is-mini) .lsyt-title {
+  font-size: clamp(22px, 2.4vw, 30px) !important;
+}
+html.is-tv .lsyt-panel:not(.is-mini) .lsyt-artist {
+  display: block !important;
+  font-size: clamp(14px, 1.4vw, 18px) !important;
+  color: rgba(255, 255, 255, 0.78);
+  margin-top: 4px;
 }
 html.is-tv .lsyt-panel:not(.is-mini) .lsyt-head .lsyt-controls {
   width: auto;
@@ -914,8 +935,11 @@ html.is-tv .lsyt-panel:not(.is-mini) .lsyt-dock {
   padding-right: 0;
 }
 
-/* Auto-hide em tela cheia (nunca esconde se gaveta aberta) */
-html.is-tv .lsyt-panel.is-cinema:not(.is-mini):not([data-menu="open"]) .lsyt-head,
+/* Auto-hide em tela cheia: mantém capa e nome da música SEMPRE visíveis; esconde só botões e barra inferior */
+html.is-tv .lsyt-panel.is-cinema:not(.is-mini):not([data-menu="open"]) .lsyt-head {
+  background: transparent;
+}
+html.is-tv .lsyt-panel.is-cinema:not(.is-mini):not([data-menu="open"]) .lsyt-head .lsyt-controls,
 html.is-tv .lsyt-panel.is-cinema:not(.is-mini):not([data-menu="open"]) .lsyt-ctl,
 html.is-tv .lsyt-panel.is-cinema:not(.is-mini):not([data-menu="open"]) .lsyt-status {
   opacity: 0;
