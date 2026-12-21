@@ -1,8 +1,6 @@
 // ======================================================================
-//  LyricFlow — Motor Cinético Compartilhado v2 (KineticEngine + KineticStage)
-//  32 presets repaginados com movimento orgânico 60/120fps, espaçamento
-//  responsivo para Modo Cinema, proteção anti-congelamento e tradução/romaji
-//  fluidos no estilo clássico.
+//  LyricFlow — Motor Cinético Compartilhado (KineticEngine + KineticStage)
+//  Copyright (c) 2026 RinaudHz (https://github.com/RinaudHz/LyricFlow) — MIT
 // ======================================================================
 (() => {
   'use strict';

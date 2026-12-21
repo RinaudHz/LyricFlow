@@ -1,3 +1,4 @@
+// LyricFlow — Copyright (c) 2026 RinaudHz (https://github.com/RinaudHz/LyricFlow) — MIT License
 package com.letras.music
 
 import android.animation.Animator
@@ -342,54 +343,65 @@ class OverlayService : Service() {
     private fun setMiniMode(on: Boolean) {
         if (mini == on && expanded) return
         pipAnim?.cancel()
+        panelRoot.animate().cancel()
         val m = targetMetrics()
-        val fromW = panelLp?.width?.takeIf { it > 0 } ?: m.widthPixels
-        val fromH = panelLp?.height?.takeIf { it > 0 } ?: m.heightPixels
-        val fromX = panelLp?.x ?: 0
-        val fromY = panelLp?.y ?: 0
 
         mini = on
         panelRoot.miniDrag = on
         if (expanded) {
             val target = panelParams()
-            val toW = if (target.width > 0) target.width else m.widthPixels
-            val toH = if (target.height > 0) target.height else m.heightPixels
-            val toX = target.x
-            val toY = target.y
-
-            if (on) js("window.__lsyt&&__lsyt.setMini&&__lsyt.setMini(true)")
-
-            val animLp = WindowManager.LayoutParams().apply { copyFrom(target) }
-            animLp.width = fromW
-            animLp.height = fromH
-            animLp.x = fromX
-            animLp.y = fromY
-            panelLp = animLp
-
-            val va = ValueAnimator.ofFloat(0f, 1f).apply {
-                duration = 340L
-                interpolator = PathInterpolator(0.18f, 0.92f, 0.22f, 1f)
-                addUpdateListener { a ->
-                    if (!expanded) { a.cancel(); return@addUpdateListener }
-                    val f = a.animatedValue as Float
-                    animLp.width = (fromW + (toW - fromW) * f).toInt().coerceAtLeast(120)
-                    animLp.height = (fromH + (toH - fromH) * f).toInt().coerceAtLeast(80)
-                    animLp.x = (fromX + (toX - fromX) * f).toInt()
-                    animLp.y = (fromY + (toY - fromY) * f).toInt()
-                    try { wm.updateViewLayout(panelRoot, animLp) } catch (e: Exception) { /* ok */ }
-                }
-                addListener(object : AnimatorListenerAdapter() {
-                    override fun onAnimationEnd(animation: Animator) {
-                        if (!expanded) return
+            val curve = PathInterpolator(0.2f, 0.9f, 0.25f, 1f)
+            if (on) {
+                // Anima na GPU encolhendo na direção da posição alvo (zero re-layout da WebView durante o shrink!)
+                val toX = target.x + target.width * 0.5f
+                val toY = target.y + target.height * 0.5f
+                panelRoot.pivotX = toX.coerceIn(0f, m.widthPixels.toFloat())
+                panelRoot.pivotY = toY.coerceIn(0f, m.heightPixels.toFloat())
+                panelRoot.animate()
+                    .scaleX(0.45f)
+                    .scaleY(0.45f)
+                    .alpha(0.35f)
+                    .setDuration(170L)
+                    .setInterpolator(curve)
+                    .withEndAction {
+                        if (!expanded || !mini) return@withEndAction
+                        js("window.__lsyt&&__lsyt.setMini&&__lsyt.setMini(true)")
                         panelLp = target
                         try { wm.updateViewLayout(panelRoot, target) } catch (e: Exception) { /* ok */ }
                         pushInsets()
-                        if (!on) js("window.__lsyt&&__lsyt.setMini&&__lsyt.setMini(false)")
+                        panelRoot.pivotX = target.width * 0.5f
+                        panelRoot.pivotY = target.height * 0.5f
+                        panelRoot.scaleX = 0.88f
+                        panelRoot.scaleY = 0.88f
+                        panelRoot.alpha = 0.7f
+                        panelRoot.animate()
+                            .scaleX(1f)
+                            .scaleY(1f)
+                            .alpha(1f)
+                            .setDuration(190L)
+                            .setInterpolator(curve)
+                            .start()
                     }
-                })
+                    .start()
+            } else {
+                // Expansão de PiP -> Tela cheia: 1 único updateViewLayout + grow suave na GPU
+                js("window.__lsyt&&__lsyt.setMini&&__lsyt.setMini(false)")
+                panelLp = target
+                try { wm.updateViewLayout(panelRoot, target) } catch (e: Exception) { /* ok */ }
+                pushInsets()
+                panelRoot.pivotX = m.widthPixels * 0.5f
+                panelRoot.pivotY = m.heightPixels * 0.5f
+                panelRoot.scaleX = 0.86f
+                panelRoot.scaleY = 0.86f
+                panelRoot.alpha = 0.55f
+                panelRoot.animate()
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .alpha(1f)
+                    .setDuration(240L)
+                    .setInterpolator(curve)
+                    .start()
             }
-            pipAnim = va
-            va.start()
         }
         pushLayout()
     }

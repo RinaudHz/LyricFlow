@@ -1,47 +1,132 @@
+<div align="center">
+
 # LyricFlow
 
-Mostra letras sincronizadas **por cima do YouTube Music** no Android, com interface moderna, 12 temas, **40 estilos cinéticos acelerados por GPU**, tradução, guia de pronúncia e Picture-in-Picture fluido.
+### Letras sincronizadas em tempo real para Android — com Motor Cinético GPU, 40 estilos animados, tradução e Picture-in-Picture fluido.
 
-## Recursos
+<p>
+  <a href="README.md"><b>🇧🇷 Português</b></a> ·
+  <a href="README.en.md">🇺🇸 English</a> ·
+  <a href="README.es.md">🇪🇸 Español</a>
+</p>
 
-- **Interface focada na letra:** linha atual em destaque com preenchimento palavra por palavra, linhas vizinhas com desfoque progressivo e fundo animado com as cores da capa ou do tema.
-- **Motor Cinético (40 estilos em 6 categorias):**
-  - Suporte a timestamps por palavra (eLRC / TTML) com fallback automático por sílaba/caractere.
-  - Categorias: *Profundidade*, *Movimento*, *Máscaras*, *3D & Óptica*, *AMOLED* e *Atmosfera* (incluindo *Needle Depth*, *Orbit Ring*, *Constellation Web*, *DNA Helix*, *Solar Orbit*, *Silk Thread*, *Radar Sweep*, *Pendulum Arc*, *Neural Pulse*, *Magnetic Field*, *Glass Slab*, *Liquid Fill*, *Brutalist Impact* e mais).
-  - Controles rápidos na aba Cinética: **Blur**, **Fonte**, **Espaço**, **Velocidade**, **Fundo (Mesh da capa / AMOLED puro)** e posição da tradução (**Abaixo da letra** ou **Na base**).
-  - Acelerado por GPU (`LAYER_TYPE_HARDWARE`) com fluidez independente de taxa de quadros (**1–120 Hz**).
-- **Gaveta de ajustes em 5 abas:**
-  - **Tema:** 12 temas (Cores da capa, Aurora, Neon, Pôr do sol, Oceano, Sakura, Floresta, Mono, Lavanda, Carmesim, Dourado e Aleatório), controle de fundo em movimento, **Tela e modo** (incluindo **Tela deitada** com 1 toque) e **Desempenho**.
-  - **Letra:** modos **Adaptativo** e **Aleatório**, filtro rápido e sub-abas separadas para **Animações**, **Edit** e **Cinética**.
-  - **Texto:** fontes empacotadas offline (Bricolage Grotesque, Instrument Sans e opções extras) e controle de tamanho para letra, tradução e pronúncia.
-  - **Idioma:** tradução, pronúncia, **pronúncia fonética opcional** por linha (alemão, inglês, francês, italiano e espanhol) e **Furigana / Ruby** para músicas em japonês.
-  - **Tempo:** ajuste fino de sincronia por música (`±0,05 s`, `±0,25 s`, `±0,5 s`, `±1 s`), slider, entrada direta, barra de progresso clicável (seek) e detecção automática.
-- **Modo Miniatura (PiP) fluido:** janela flutuante 16:9 arrastável que permanece na tela fora do YouTube Music com tradução e romaji visíveis. Apertar **Voltar**, **Home** ou **Recentes** com o painel aberto transiciona suavemente para PiP.
+<p>
+  <img src="https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 8.0+"/>
+  <img src="https://img.shields.io/badge/Versão-v1.6-7C5CFF?style=for-the-badge" alt="Versão v1.6"/>
+  <img src="https://img.shields.io/badge/Fluidez-1--120%20Hz%20GPU-FF4F8B?style=for-the-badge" alt="1-120Hz GPU"/>
+  <img src="https://img.shields.io/badge/Licença-MIT-17121F?style=for-the-badge" alt="Licença MIT"/>
+</p>
 
-## Como usar
+<p>
+  <a href="https://github.com/RinaudHz/LyricFlow/releases/latest"><b>⬇ Baixar último APK</b></a> ·
+  <a href="#-galeria">Galeria</a> ·
+  <a href="#-recursos">Recursos</a> ·
+  <a href="#-como-usar">Como usar</a> ·
+  <a href="#-avisos-e-licença">Avisos e Licença</a>
+</p>
 
-1. Abra o **LyricFlow** e libere as permissões da lista:
-   - **Acesso às notificações** (para ler a música e o tempo do player; não lê notificações);
-   - **Aparecer sobre outros apps** (para o botão flutuante e o painel);
-   - Opcionais: avisos do app (Android 13+) e **Acesso ao uso** (para esconder o botão fora do YouTube Music).
-   - Se a opção estiver cinza no Android 13+: Informações do app ▸ ⋮ ▸ **Permitir configurações restritas**.
-2. Ligue **Ativar letras**.
-3. Abra o YouTube Music e toque uma música: um botão flutuante aparece na tela (arraste para reposicionar).
-4. Toque no botão para abrir o painel de letras.
+</div>
 
-## Modo Tela Deitada (paisagem)
+---
 
-Em **Ajustes ▸ Tema ▸ Orientação**, é possível deixar em **Automática**, forçar **Tela deitada** (mesmo com o giro automático desligado) ou **Em pé**. No modo deitado o painel usa duas colunas: capa, título, botões, chips e controles à esquerda, e a letra ocupando a altura inteira à direita.
+## ✨ Galeria
 
-## Versão TV / Samsung DeX (Experimental)
+<div align="center">
 
-> **Fase experimental:** o modo **TV / Samsung DeX** ainda está em desenvolvimento e pode apresentar ajustes pendentes dependendo do modelo de TV, monitor ou versão do DeX.
+### Experiência principal
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/01-lyrics-classic.jpg" alt="Letras sincronizadas com tradução" width="290"/><br/><br/>
+      <b>Letra sincronizada + tradução</b><br/>
+      <sub>Preenchimento palavra por palavra com desfoque progressivo</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/02-kinetic-mode.jpg" alt="Motor Cinético GPU" width="290"/><br/><br/>
+      <b>Motor Cinético GPU (40 estilos)</b><br/>
+      <sub>Constelações, profundidade 3D e movimento contínuo 1–120 Hz</sub>
+    </td>
+  </tr>
+</table>
 
-- Exibe a letra centralizada e ampliada para leitura à distância, com capa e título sempre visíveis e controles que somem automaticamente após alguns segundos.
-- Suporta atalhos de teclado/controle (`Espaço`, setas, `T`, `P`, `F`, `C`, `Esc`).
+### Personalização e Picture-in-Picture
+<table>
+  <tr>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/06-pip-mode.jpg" alt="Picture-in-Picture flutuante" width="195"/><br/><br/>
+      <b>Miniatura (PiP)</b><br/>
+      <sub>Flutuante 16:9 com tradução</sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/03-themes.jpg" alt="12 temas dinâmicos" width="195"/><br/><br/>
+      <b>12 Temas</b><br/>
+      <sub>Paleta da capa ou temas fixos</sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/04-animations.jpg" alt="Animações, Edit e Cinética" width="195"/><br/><br/>
+      <b>Estilos de letra</b><br/>
+      <sub>Animações, Edit e Cinética</sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/05-languages.jpg" alt="Tradução, pronúncia e Furigana" width="195"/><br/><br/>
+      <b>Idiomas &amp; Ruby</b><br/>
+      <sub>Tradução, fonética e japonês</sub>
+    </td>
+  </tr>
+</table>
 
-## Limitações
+</div>
 
-- Requer Android System WebView atualizado (Chrome 111+).
-- Traduções e leituras de kanji dependem de conexão com a internet.
-- Fontes para escritas específicas (japonês, coreano, etc.) dependem das fontes disponíveis no aparelho.
+---
+
+## 🚀 Recursos
+
+| Categoria | Destaques |
+|---|---|
+| **Motor Cinético GPU (40 estilos)** | 6 categorias (*Profundidade*, *Movimento*, *Máscaras*, *3D & Óptica*, *AMOLED*, *Atmosfera*), suporte a timestamps por palavra (eLRC / TTML) com fallback automático, e controles rápidos de **Blur**, **Fonte**, **Espaço**, **Velocidade** e **Fundo AMOLED puro**. |
+| **Gaveta inteligente em 5 abas** | **Tema**, **Letra**, **Texto**, **Idioma** e **Tempo** — com alça arrastável para **expandir** ou **minimizar** a gaveta com um gesto. |
+| **Modos Adaptativo e Aleatório** | Escolhe automaticamente uma animação que combina com o ritmo e idioma da música, ou sorteia um estilo novo a cada faixa. |
+| **Tradução, Pronúncia e Japonês** | Tradução em tempo real, **pronúncia fonética opcional por linha** (alemão, inglês, francês, italiano e espanhol) e **Furigana / Romaji** sobre kanji em músicas japonesas. |
+| **Picture-in-Picture (Miniatura) fluido** | Janela flutuante 16:9 arrastável que mantém tradução e romaji visíveis fora do player. Apertar **Voltar**, **Home** ou **Recentes** transiciona suavemente para PiP. |
+| **12 Temas + Cores da Capa** | Extrai a paleta de cores da capa do álbum automaticamente ou usa um dos 12 temas integrados (*Capa, Aurora, Neon, Pôr do sol, Oceano, Sakura, Floresta, Mono, Lavanda, Carmesim, Dourado, Aleatório*). |
+| **Fluidez 1–120 Hz + Tela Deitada** | WebView acelerada por GPU (`LAYER_TYPE_HARDWARE`), suporte nativo a telas de alta taxa de atualização e opção **Tela deitada** com 1 toque. |
+| **Multilíngue** | Interface disponível em **Português**, **English** e **Español**. |
+
+---
+
+## 📱 Como usar
+
+1. Baixe e instale o APK mais recente na aba [**Releases**](https://github.com/RinaudHz/LyricFlow/releases).
+2. Abra o **LyricFlow** e libere as permissões solicitadas:
+   - **Acesso às notificações** *(usado apenas para ler título, artista e tempo do player; o app não lê suas mensagens nem notificações pessoais)*;
+   - **Aparecer sobre outros apps** *(para exibir o botão flutuante, o painel e a Miniatura PiP)*;
+   - Opcionais: **Notificações** (Android 13+) e **Acesso ao uso** (para ocultar o botão fora do player).
+   - *No Android 13+, se alguma permissão aparecer desativada: Informações do app ▸ ⋮ ▸ **Permitir configurações restritas**.*
+3. Ative **Ativar letras** e toque uma música no YouTube Music.
+4. Toque no botão flutuante para abrir a letra.
+
+---
+
+## 📺 Versão TV / Samsung DeX *(Experimental)*
+
+> ⚠️ **Fase experimental:** o modo **TV / Samsung DeX** está em desenvolvimento ativo e pode apresentar diferenças dependendo do modelo de TV, monitor ou versão do DeX.
+
+- Letra centralizada e ampliada para leitura à distância.
+- Capa e nome da música permanecem sempre visíveis enquanto os botões somem suavemente após inatividade.
+- Atalhos de teclado/controle: `Espaço` (play/pause), `← / →` (faixa anterior/próxima), `T` (tradução), `P` (pronúncia), `F` (furigana), `C` (cinema), `Esc` (fechar).
+
+---
+
+## ⚖️ Avisos e Licença
+
+- **Isenção de afiliação:** o **LyricFlow** é um projeto independente e **não é afiliado, endossado ou mantido pelo Google, YouTube ou YouTube Music**. Todas as marcas citadas pertencem aos seus respectivos proprietários.
+- **Privacidade:** o aplicativo não coleta, armazena em nuvem nem compartilha dados pessoais. As requisições de rede são feitas apenas para buscar letras (`lrclib.net`), traduções e leituras de kanji.
+- **Fontes incluídas:** *Bricolage Grotesque*, *Instrument Sans*, *Anton*, *Archivo Black*, *Nunito* e *Dancing Script* são distribuídas sob a licença **SIL Open Font License (OFL)**.
+- **Limitações:** requer Android System WebView atualizado (Chrome 111+); traduções e leituras de kanji dependem de conexão com a internet.
+- **Licença:** distribuído sob a [Licença MIT](LICENSE) — mantenha o aviso de copyright e autoria em qualquer cópia, redistribuição ou projeto derivado.
+
+---
+
+<div align="center">
+  Feito com Vibe code por <a href="https://github.com/RinaudHz"><b>@RinaudHz</b></a> · Co-Authored-By: Antigravity · <a href="https://github.com/RinaudHz/LyricFlow">github.com/RinaudHz/LyricFlow</a>
+</div>

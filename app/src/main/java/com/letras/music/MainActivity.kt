@@ -1,3 +1,4 @@
+// LyricFlow — Copyright (c) 2026 RinaudHz (https://github.com/RinaudHz/LyricFlow) — MIT License
 package com.letras.music
 
 import android.Manifest
@@ -222,6 +223,23 @@ class MainActivity : Activity() {
         col.addView(help)
         col.addView(gap(6))
         col.addView(tv("No Android 13+, apps instalados fora da loja precisam dessa liberação extra.", 12.5f, dim))
+
+        // Rodapé com autoria e link para a conta GitHub
+        col.addView(gap(28))
+        val credit = tv("LyricFlow · por @RinaudHz\ngithub.com/RinaudHz/LyricFlow", 13f, accent, true)
+        credit.gravity = Gravity.CENTER_HORIZONTAL
+        credit.setPadding(dp(8), dp(12), dp(8), dp(16))
+        credit.setOnClickListener {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AUTHOR_URL)))
+            } catch (e: Exception) { /* sem navegador */ }
+        }
+        col.addView(credit)
+    }
+
+    companion object {
+        const val AUTHOR = "RinaudHz"
+        const val AUTHOR_URL = "https://github.com/RinaudHz/LyricFlow"
     }
 
     override fun onResume() {

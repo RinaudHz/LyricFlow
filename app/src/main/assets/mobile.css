@@ -1,6 +1,6 @@
 /* ======================================================================
-   LyricFlow — Interface mobile, deitado, tela cheia (TV/DeX) e miniatura.
-   Carregado DEPOIS do overlay.css original (preservando animações/edits).
+   LyricFlow — Copyright (c) 2026 RinaudHz (https://github.com/RinaudHz/LyricFlow)
+   Licença MIT — mantenha a atribuição de autoria em qualquer derivação.
    ====================================================================== */
 
 /* ================= Fontes empacotadas (offline) ================= */
@@ -463,9 +463,12 @@ input { -webkit-user-select: text; user-select: text; }
   overscroll-behavior: contain;
   animation: none !important;
   transform: translateY(104%);
-  transition: transform var(--lf-t-slow) var(--lf-ease-out), visibility var(--lf-t-slow);
+  transition: transform var(--lf-t-slow) var(--lf-ease-out), height 0.32s var(--lf-ease-out), visibility var(--lf-t-slow);
   visibility: hidden;
   pointer-events: none;
+}
+.lsyt-pop.is-expanded {
+  height: calc(100% - 42px - var(--it) / var(--ui)) !important;
 }
 .lsyt-panel[data-menu="open"] .lsyt-pop {
   transform: none;
@@ -480,13 +483,37 @@ input { -webkit-user-select: text; user-select: text; }
 }
 
 .lsyt-grab {
-  width: 40px;
-  height: 4px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.3);
-  margin: 10px auto 0;
+  width: 100%;
+  padding: 12px 0 6px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: grab;
+  touch-action: none;
   flex: none;
 }
+.lsyt-grab::before {
+  content: "";
+  width: 44px;
+  height: 4.5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.34);
+  transition: width 0.2s ease, background 0.2s ease;
+}
+.lsyt-grab:active::before,
+.lsyt-pop.is-expanded .lsyt-grab::before {
+  width: 60px;
+  background: rgba(255, 255, 255, 0.58);
+}
+.lsyt-credit {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid var(--lf-border-soft);
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--lf-fg-muted);
+}
+.lsyt-credit b { color: var(--lf-fg); font-weight: 600; }
 
 /* Segmented control das 5 abas — todas visíveis sem cortar */
 .lsyt-tabs {

@@ -1,7 +1,46 @@
+// LyricFlow — Copyright (c) 2026 RinaudHz (https://github.com/RinaudHz/LyricFlow) — MIT License
 (() => {
   'use strict';
   if (window.__lsytLoaded) return;
   window.__lsytLoaded = true;
+  Object.defineProperty(window, '__LYRICFLOW_META__', {
+    value: Object.freeze({ app: 'LyricFlow', author: 'RinaudHz', repo: 'https://github.com/RinaudHz/LyricFlow', license: 'MIT' }),
+    writable: false, configurable: false
+  });
+
+  const UI_I18N = {
+    pt: {
+      tabs: { tema: 'Tema', letra: 'Letra', texto: 'Texto', idioma: 'Idioma', tempo: 'Tempo' },
+      tr: 'Tradução', rm: 'Pronúncia', tempo: 'Tempo',
+      subAnim: 'Animações', subEdit: 'Edit', subKin: 'Cinética',
+      secColors: 'Cores', secBg: 'Fundo', secAuto: 'Modo automático', secFont: 'Fonte', secSize: 'Tamanho',
+      secAppLang: 'Idioma do app', secRuby: 'Furigana e Ruby (japonês)', secTrTo: 'Traduzir para',
+      resetSizes: 'Restaurar tamanhos', useAuto: 'Usar auto', zero: 'Zerar',
+      filterPh: 'Filtrar estilos…', adapt: 'Adaptativo', rand: 'Aleatório'
+    },
+    en: {
+      tabs: { tema: 'Theme', letra: 'Lyrics', texto: 'Text', idioma: 'Language', tempo: 'Sync' },
+      tr: 'Translate', rm: 'Pronounce', tempo: 'Sync',
+      subAnim: 'Animations', subEdit: 'Edit', subKin: 'Kinetic',
+      secColors: 'Colors', secBg: 'Background', secAuto: 'Auto mode', secFont: 'Font', secSize: 'Size',
+      secAppLang: 'App language', secRuby: 'Furigana & Ruby (Japanese)', secTrTo: 'Translate to',
+      resetSizes: 'Reset sizes', useAuto: 'Use auto', zero: 'Reset',
+      filterPh: 'Filter styles…', adapt: 'Adaptive', rand: 'Random'
+    },
+    es: {
+      tabs: { tema: 'Tema', letra: 'Letra', texto: 'Texto', idioma: 'Idioma', tempo: 'Tiempo' },
+      tr: 'Traducción', rm: 'Pronunciación', tempo: 'Tiempo',
+      subAnim: 'Animaciones', subEdit: 'Edit', subKin: 'Cinética',
+      secColors: 'Colores', secBg: 'Fondo', secAuto: 'Modo automático', secFont: 'Fuente', secSize: 'Tamaño',
+      secAppLang: 'Idioma de la app', secRuby: 'Furigana y Ruby (japonés)', secTrTo: 'Traducir a',
+      resetSizes: 'Restaurar tamaños', useAuto: 'Usar auto', zero: 'Cero',
+      filterPh: 'Filtrar estilos…', adapt: 'Adaptativo', rand: 'Aleatorio'
+    }
+  };
+  const defUiLang = () => {
+    const l = (navigator.language || 'pt').slice(0, 2).toLowerCase();
+    return l === 'en' ? 'en' : l === 'es' ? 'es' : 'pt';
+  };
 
   const LEAD = 0.18; // antecipa a linha um pouco, compensando a animação (segundos)
   const STEP = 0.1;  // passo do ajuste fino (Shift = 0,5 s)
@@ -94,7 +133,7 @@
 
   const navLang = (navigator.language || 'pt').slice(0, 2);
   const settings = {
-    theme: 'capa', anim: 'karaoke',
+    theme: 'capa', anim: 'karaoke', uiLang: defUiLang(),
     lang: LANGS.some(l => l[0] === navLang) ? navLang : 'pt',
     tr: false, rm: false, big: false, autoSync: true,
     bgMotion: true, phoneticRm: false, phoneticLang: 'auto',
@@ -123,6 +162,7 @@
   let capaTg, bgMotionTg, trTg, trSubEl, rmTg, phoneticTg, phoneticWrap, animModeHintEl;
   let activeTab = 'tema', tabBtns = {}, tabPanels = {};
   let kineticEngine = null, kineticStage = null, kinBgChips = {}, kinMetaChips = {}, kinInputs = {};
+  let uiLangChips = {}, i18nNodes = {};
   const sizeInputs = {};
 
   const UI_ICON = {
@@ -399,6 +439,30 @@
     pop.hidden = true;
 
     const grab = el('div', 'lsyt-grab');
+    grab.title = 'Arraste para expandir ou minimizar';
+    let grabY0 = 0, grabMoved = false;
+    grab.addEventListener('pointerdown', e => {
+      grabY0 = e.clientY;
+      grabMoved = false;
+      grab.setPointerCapture(e.pointerId);
+    });
+    grab.addEventListener('pointermove', e => {
+      if (!grab.hasPointerCapture(e.pointerId)) return;
+      const dy = e.clientY - grabY0;
+      if (Math.abs(dy) > 22) grabMoved = true;
+    });
+    grab.addEventListener('pointerup', e => {
+      const dy = e.clientY - grabY0;
+      if (grab.hasPointerCapture(e.pointerId)) grab.releasePointerCapture(e.pointerId);
+      if (!grabMoved) {
+        pop.classList.toggle('is-expanded');
+      } else if (dy < -32) {
+        pop.classList.add('is-expanded');
+      } else if (dy > 40) {
+        if (pop.classList.contains('is-expanded')) pop.classList.remove('is-expanded');
+        else openMenu(false);
+      }
+    });
     const tabsBar = el('div', 'lsyt-tabs');
     tabsBar.setAttribute('role', 'tablist');
     const TAB_DEFS = [
@@ -463,7 +527,9 @@
     // Slots onde o boot.js injeta "Tela e janela" e "Desempenho"
     const slotScreen = el('div', 'lsyt-boot-slot lsyt-boot-screen');
     const slotPerf = el('div', 'lsyt-boot-slot lsyt-boot-perf');
-    pTema.append(slotScreen, slotPerf);
+    const credit = el('div', 'lsyt-credit');
+    credit.innerHTML = 'LyricFlow · por <b>@RinaudHz</b> · github.com/RinaudHz/LyricFlow';
+    pTema.append(slotScreen, slotPerf, credit);
 
     // ---------- Aba 2: Letra ----------
     const pLetra = el('div', 'lsyt-tab-panel');
@@ -506,6 +572,10 @@
     subEditBtn.setAttribute('role', 'tab');
     subEditBtn.setAttribute('aria-selected', 'false');
     const subKinBtn = el('button', 'lsyt-subtab', 'Cinética');
+    i18nNodes.subAnim = subAnimBtn;
+    i18nNodes.subEdit = subEditBtn;
+    i18nNodes.subKin = subKinBtn;
+    i18nNodes.styleFilter = styleFilter;
     subKinBtn.type = 'button';
     subKinBtn.setAttribute('role', 'tab');
     subKinBtn.setAttribute('aria-selected', 'false');
@@ -738,6 +808,21 @@
     // ---------- Aba 4: Idioma ----------
     const pIdioma = el('div', 'lsyt-tab-panel');
     pIdioma.dataset.panel = 'idioma';
+    const appLangTitle = el('h3', 'lsyt-sec-title', 'Idioma do app');
+    i18nNodes.secAppLang = appLangTitle;
+    const uiLangRow = el('div', 'lsyt-chips');
+    [['pt', 'Português'], ['en', 'English'], ['es', 'Español']].forEach(([code, label]) => {
+      const b = el('button', 'lsyt-chip', label);
+      b.type = 'button';
+      b.addEventListener('click', () => {
+        settings.uiLang = code;
+        saveSettings();
+        applyUiLang();
+      });
+      uiLangChips[code] = b;
+      uiLangRow.append(b);
+    });
+    pIdioma.append(appLangTitle, uiLangRow);
     const trRow = makeSwitchRow('Tradução', 'Português', 'Tradução', () => toggleSetting('tr'));
     trTg = trRow.tg;
     trSubEl = trRow.subEl;
@@ -1175,7 +1260,28 @@
     panel.classList.add('lsyt-hit');
   }
 
+  function applyUiLang() {
+    const code = UI_I18N[settings.uiLang] ? settings.uiLang : 'pt';
+    const t = UI_I18N[code];
+    Object.entries(tabBtns).forEach(([id, b]) => { if (t.tabs[id]) b.textContent = t.tabs[id]; });
+    Object.entries(uiLangChips).forEach(([c, b]) => b.setAttribute('aria-pressed', String(c === code)));
+    if (trBtn) trBtn.textContent = t.tr;
+    if (rmBtn) rmBtn.textContent = t.rm;
+    if (i18nNodes.subAnim) i18nNodes.subAnim.textContent = t.subAnim;
+    if (i18nNodes.subEdit) i18nNodes.subEdit.textContent = t.subEdit;
+    if (i18nNodes.subKin) i18nNodes.subKin.textContent = t.subKin;
+    if (i18nNodes.styleFilter) i18nNodes.styleFilter.placeholder = t.filterPh;
+    if (i18nNodes.secAppLang) i18nNodes.secAppLang.textContent = t.secAppLang;
+    if (chips.adaptive) chips.adaptive.textContent = t.adapt;
+    if (chips.shuffle) chips.shuffle.textContent = t.rand;
+    if (offsetBtn) {
+      const s = (state.offset >= 0 ? '+' : '−') + Math.abs(state.offset).toFixed(2).replace('.', ',') + ' s';
+      offsetBtn.textContent = t.tempo + ' ' + s;
+    }
+  }
+
   function applySettings() {
+    applyUiLang();
     applyAnimAttrs();
     rubyUi();
     if (!window.__lsyt) panel.classList.toggle('is-big', !!settings.big);
